@@ -2,9 +2,10 @@ name: Deploy to Cloudflare
 
 on:
   push:
+    # Only main publishes the website. Work branches are previewed and
+    # tested first, then merged when approved.
     branches:
       - main
-      - claude/test-github-push-IySCw
   workflow_dispatch:
 
 permissions:
