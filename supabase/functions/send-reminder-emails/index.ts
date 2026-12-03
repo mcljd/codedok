@@ -128,18 +128,32 @@ function safeEqual(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
-function isTrustedCaller(req: Request): boolean {
+// The scheduled job proves itself with a secret that lives only in the
+// database Vault (migration 0033): it sends it as x-cron-secret and this
+// function asks the database whether it matches. Nobody handles the value,
+// and it does not depend on which kind of API key the project uses.
+async function isTrustedCaller(req: Request): Promise<boolean> {
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const cronSecret = Deno.env.get("CRON_SECRET") || "";
-  return safeEqual(bearer, svc) || (!!cronSecret && safeEqual(req.headers.get("x-cron-secret") || "", cronSecret));
+  const given = req.headers.get("x-cron-secret") || "";
+  if (safeEqual(bearer, svc)) return true;
+  if (cronSecret && safeEqual(given, cronSecret)) return true;
+  if (given.length < 32 || !svc) return false;
+  try {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, svc, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await db.rpc("verify_cron_secret", { p_secret: given });
+    return !error && data === true;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   // Caller gate (see isTrustedCaller above). Fails closed.
-  if (!isTrustedCaller(req)) {
+  if (!(await isTrustedCaller(req))) {
     return new Response(JSON.stringify({ error: "forbidden" }), {
       status: 403, headers: { ...cors, "Content-Type": "application/json" },
     });
