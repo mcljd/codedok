@@ -6434,3 +6434,7 @@ html.is-native .qr-ok { color: var(--green); }
 .vc-facts > div { min-width: 0; }
 .vc-facts span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.58); }
 .vc-facts b { display: block; margin-top: 3px; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* iPhone app with Apple subscriptions off: no plan, tier or trial UI at all
+   (App Store guideline 3.1.1). Shown again once in-app purchase is live. */
+html.is-native:not(.iap-live) .plan-only { display: none !important; }
