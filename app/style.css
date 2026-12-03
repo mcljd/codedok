@@ -6417,3 +6417,24 @@ html.is-native .qr-ok { color: var(--green); }
 .qr-laid input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--tint); }
 .qr-laid strong { display: block; font-size: 15px; color: var(--text); }
 .qr-laid small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--mid); }
+
+/* Home: boat card (replaces the boarding-pass layout) */
+.vp.vc { padding: 18px 18px 14px; overflow: hidden; background: linear-gradient(150deg, #123E6B 0%, #0B2742 60%, #071A2D 100%); box-shadow: 0 10px 28px rgba(3,32,61,.22); }
+.vc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vc-id { min-width: 0; }
+.vc-status { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.08); border: .5px solid rgba(255,255,255,.12); }
+.vc-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 4px rgba(74,222,128,.18); }
+.vp-bad .vc-dot { background: #F87171; box-shadow: 0 0 0 4px rgba(248,113,113,.2); }
+.vp-warn .vc-dot { background: #FBBF24; box-shadow: 0 0 0 4px rgba(251,191,36,.2); }
+.vp-empty .vc-dot { background: #9CC3E0; box-shadow: 0 0 0 4px rgba(156,195,224,.2); }
+.vc-st-tx { min-width: 0; }
+.vc-st-tx b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.2px; color: #fff; }
+.vc-st-tx small { display: block; margin-top: 2px; font-size: 13px; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-facts { display: grid; grid-template-columns: 1.3fr 1fr .6fr; gap: 8px; margin-top: 14px; }
+.vc-facts > div { min-width: 0; }
+.vc-facts span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.58); }
+.vc-facts b { display: block; margin-top: 3px; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* iPhone app with Apple subscriptions off: no plan, tier or trial UI at all
+   (App Store guideline 3.1.1). Shown again once in-app purchase is live. */
+html.is-native:not(.iap-live) .plan-only { display: none !important; }

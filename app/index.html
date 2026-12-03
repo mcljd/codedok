@@ -2137,10 +2137,10 @@
         <div class="acct-sync" id="acct-sync" role="status"></div>
       </div>
     </div>
-    <div class="slbl">Your plan</div>
+    <div class="slbl plan-only">Your plan</div>
 
     <!-- Solo -->
-    <div class="card mx" style="margin-bottom:10px">
+    <div class="card mx plan-only" style="margin-bottom:10px">
       <div style="padding:18px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
           <div><div style="font-size:16px;font-weight:700;color:var(--text)">Solo</div><div style="font-size:13px;color:var(--lt)">1 vessel · Owner-operator</div></div>
@@ -2221,7 +2221,7 @@
     <!-- Account-level only -->
     <div class="slbl">Account</div>
     <div class="card mx">
-      <div class="row" onclick="openInviteSurveyorModal()"><div class="row-ic bl">⚓</div><div class="row-body"><div class="row-name">Invite your surveyor</div><div class="row-sub">Free seat per vessel · they sign off inspections in the app</div></div><span class="chev">›</span></div>
+      <div class="row" onclick="openInviteSurveyorModal()"><div class="row-ic bl">⚓</div><div class="row-body"><div class="row-name">Invite your surveyor</div><div class="row-sub">Invite them to see your records · they sign off inspections in the app</div></div><span class="chev">›</span></div>
       <div class="row" onclick="go('s-notif')"><div class="row-ic bl">🔔</div><div class="row-body"><div class="row-name">Notification settings</div></div><span class="chev">›</span></div>
       <div class="row" onclick="openChangePassword()"><div class="row-ic bl">🔑</div><div class="row-body"><div class="row-name">Change password</div><div class="row-sub">Set a new password for your account</div></div><span class="chev">›</span></div>
       <div class="row" onclick="openPrivacySheet()"><div class="row-ic bl">🛡</div><div class="row-body"><div class="row-name">Privacy &amp; data</div><div class="row-sub">AI features and the privacy policy</div></div><span class="chev">›</span></div>
@@ -2244,7 +2244,7 @@
         </div>
         <span class="chev">›</span>
       </div>
-      <div class="row" onclick="go('s-plans')">
+      <div class="row plan-only" onclick="go('s-plans')">
         <div class="row-ic bl">💳</div>
         <div class="row-body">
           <div class="row-name">Plan</div>
@@ -2383,8 +2383,8 @@
     <p style="margin:0 0 14px">CodedOK is a compliance-tracking tool for UK and Irish coded vessel operators. You're responsible for the accuracy of the data you enter, and ultimately for your vessel's compliance with the MCA Sport or Pleasure Vessel Code 2025 and Workboat Code Edition 3. CodedOK is a recordkeeping aid — it does not certify or replace inspections by a recognised surveyor.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Your account</h2>
     <p style="margin:0 0 14px">You agree to keep your sign-in credentials confidential and to notify us if you suspect unauthorised access. We may suspend accounts that violate these terms or that we reasonably believe pose a risk to other users.</p>
-    <h2 style="font-size:18px;margin:14px 0 8px">Payment and trial</h2>
-    <p style="margin:0 0 14px">Solo is free forever for single-vessel skippers. Pro and Team plans start with a 14-day free trial — no card required to start. You can cancel any time from the Account screen, and your data is removed within 30 days of account deletion.</p>
+    <h2 class="plan-only" style="font-size:18px;margin:14px 0 8px">Payment and trial</h2>
+    <p class="plan-only" style="margin:0 0 14px">Solo is free forever for single-vessel skippers. Pro and Team plans start with a 14-day free trial — no card required to start. You can cancel any time from the Account screen, and your data is removed within 30 days of account deletion.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Liability</h2>
     <p style="margin:0 0 14px">CodedOK is provided on an "as is" basis. We do our best to keep it running and accurate, but we don't guarantee uptime, freedom from bugs, or that the app catches every compliance issue. To the extent permitted by law, our liability is limited to the fees you've paid us in the preceding 12 months.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Changes</h2>

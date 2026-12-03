@@ -742,7 +742,7 @@
         <div style="padding:48px 24px;text-align:center">
           <div style="font-size:44px;margin-bottom:14px">🛠️</div>
           <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px">${escapeHtml(label)} — in progress</div>
-          <div style="font-size:14px;color:var(--mid);line-height:1.55;max-width:340px;margin:0 auto">This is landing during your trial. In the meantime everything you need lives in <b>Records</b> and the <b>Compliance calendar</b>. Tell us if this is a feature you'd want first.</div>
+          <div style="font-size:14px;color:var(--mid);line-height:1.55;max-width:340px;margin:0 auto">This is coming soon. In the meantime everything you need lives in <b>Records</b> and the <b>Compliance calendar</b>. Tell us if this is a feature you'd want first.</div>
           <button class="btn btn-sea" style="margin-top:22px;min-height:48px;padding:0 22px" onclick="goHome()">Back to home</button>
         </div>`;
     }
@@ -773,6 +773,8 @@
     // The iPhone app never shows the marketing landing page (it carries
     // website pricing and "Get the app" buttons): signed out means sign in.
     if (id === 's-land' && isNativeApp()) id = 's-login';
+    // iPhone app with nothing for sale: there is no plans screen to show.
+    if (id === 's-plans' && isNativeApp() && !(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) id = 's-account';
     // Navigation history for goBack() / swipe-back. Tab roots start a fresh stack.
     const prev = document.querySelector('.shell.on');
     if (TAB_ROOTS.has(id)) navStack.length = 0;
@@ -8064,7 +8066,7 @@
             </div>
           </div>
 
-          <div class="hero" style="padding:18px;border-radius:14px;color:white">
+          <div class="hero plan-only" style="padding:18px;border-radius:14px;color:white">
             <div style="position:relative;z-index:1">
               <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
                 <span style="font-size:11px;font-weight:700;color:var(--seal);text-transform:uppercase;letter-spacing:.07em">Premium</span>
@@ -11767,7 +11769,7 @@ ${sectionsHtml}
       target: '.row[onclick*="openInviteSurveyorModal"]',
       position: 'below',
       title: 'Invite your surveyor',
-      body: 'Free seat per boat. They see the record from their own login and sign off inspections inside the app. Add them once, sorted for the year.',
+      body: 'No charge for your surveyor. They see the record from their own login and sign off inspections inside the app. Add them once, sorted for the year.',
       cta: 'Next'
     },
     {
