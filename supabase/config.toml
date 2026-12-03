@@ -31,10 +31,14 @@ verify_jwt = false
 
 [functions.send-reminders]
 # Called by pg_cron with the service-role key; the function also checks it.
-verify_jwt = true
+# The cron job has no user JWT; the function checks x-cron-secret against the
+# Vault itself and fails closed (migration 0033).
+verify_jwt = false
 
 [functions.send-reminder-emails]
-verify_jwt = true
+# The cron job has no user JWT; the function checks x-cron-secret against the
+# Vault itself and fails closed (migration 0033).
+verify_jwt = false
 
 [functions.admin-user-actions]
 # Signed-in support/admin users only (checked inside the function).
