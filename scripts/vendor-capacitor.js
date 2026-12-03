@@ -1,7 +1,7 @@
 // Bundles Capacitor's runtime + every native plugin's browser wrapper into
 // app/vendor/capacitor-native.js. The app has no bundler, and the iOS shell
 // only injects the low-level bridge — without this file Capacitor.Plugins is
-// empty and every plugin call (camera, push, purchases…) silently no-ops.
+// empty and every plugin call (camera, push…) silently no-ops.
 // Run after `npm install`, before `npx cap sync ios` (codemagic.yaml does).
 // index.html loads the result only inside the native app.
 const fs = require('fs');
@@ -10,9 +10,6 @@ const nm = (p) => path.join(__dirname, '..', 'node_modules', p);
 
 const parts = [
   ['@capacitor/core', 'dist/capacitor.js'],
-  // RevenueCat's wrapper expects this global; it only uses it for web
-  // mocks/enums, so a tiny stand-in is enough on iOS.
-  [null, 'var purchasesTypescriptInternalEsm = { VERIFICATION_RESULT: { NOT_REQUESTED: "NOT_REQUESTED" }, REFUND_REQUEST_STATUS: { SUCCESS: 0, USER_CANCELLED: 1, ERROR: 2 } };'],
   ['@capacitor/camera', 'dist/plugin.js'],
   ['@capacitor/haptics', 'dist/plugin.js'],
   ['@capacitor/share', 'dist/plugin.js'],
@@ -21,7 +18,6 @@ const parts = [
   ['@capacitor/splash-screen', 'dist/plugin.js'],
   ['@capacitor/keyboard', 'dist/plugin.js'],
   ['@capacitor/text-zoom', 'dist/plugin.js'],
-  ['@revenuecat/purchases-capacitor', 'dist/plugin.js'],
   ['@capacitor/app', 'dist/plugin.js'],
   ['@capacitor/local-notifications', 'dist/plugin.js'],
   ['@capacitor/network', 'dist/plugin.js'],
