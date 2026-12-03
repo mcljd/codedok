@@ -70,39 +70,30 @@
       '<text x="28" y="33" text-anchor="middle">' + pct + '<tspan dy="-6" font-size="8">%</tspan></text></svg>';
   }
 
+  // One card per boat: who she is, a plain verdict, the next thing due, and
+  // three facts. Built only from the boat's real records.
   function pass(v) {
     var C = window.Codes;
     var st = vesselState(v);
     var cat = C ? C.areaFor(v.category, v) : 'cat2';
-    var lim = LIMIT[cat] || LIMIT.cat2;
     var wb = C && C.codeFor && C.codeFor(v) === 'workboat';
-    var statusLabel = st.status === 'empty' ? 'Set up' : st.status === 'bad' ? 'Not ready' : st.status === 'warn' ? 'Due soon' : 'Ready';
-    var next = st.next;
-    var nextVal = !next ? 'None' : next.d < 0 ? Math.abs(next.d) + 'd late' : next.d === 0 ? 'Today' : next.d + ' days';
-    return '<article class="vp vp-' + st.status + '" role="button" tabindex="0" aria-label="' + esc(v.name) + ' vessel pass, ' + statusLabel + '" data-vessel="' + esc(v.id) + '">' +
-      '<div class="vp-main">' +
-        '<svg class="vp-chart" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true">' +
-          '<path d="M-10 140 C 60 110, 120 160, 190 128 S 300 96, 340 120"/><path d="M-10 160 C 70 130, 130 178, 200 148 S 300 118, 340 140"/>' +
-          '<path d="M-10 118 C 50 92, 110 140, 180 108 S 290 78, 340 98"/><circle cx="262" cy="46" r="34"/><circle cx="262" cy="46" r="22"/></svg>' +
-        '<div class="vp-top"><span class="vp-kicker">Vessel pass</span>' +
-          '<span class="vp-code">' + (wb ? 'Workboat Code' : 'SPV Code') + ' · Area ' + cat.slice(3) + '</span></div>' +
-        '<div class="vp-head"><div class="vp-id"><div class="vp-name">' + esc(v.name) + '</div>' +
-          '<div class="vp-sub">' + esc([v.type, v.ssr ? 'SSR ' + v.ssr : ''].filter(Boolean).join(' · ') || 'Coded vessel') + '</div></div>' +
-          ring(st.score, st.status) + '</div>' +
-        '<div class="vp-route">' +
-          '<div class="vp-end"><span class="vp-lbl">From</span><span class="vp-big">' + esc(portCode(v.port)) + '</span><span class="vp-small">' + esc(v.port || 'Home port') + '</span></div>' +
-          '<div class="vp-line" aria-hidden="true"><span class="vp-dot"></span><span class="vp-dash"></span>' +
-            '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v13M12 3l6 10h-6M12 6 7 13h5M4 17h16l-2 3H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>' +
-            '<span class="vp-dash"></span><span class="vp-dot"></span></div>' +
-          '<div class="vp-end vp-end-r"><span class="vp-lbl">Limit</span><span class="vp-big">' + esc(lim[0]) + '<small>' + esc(lim[1]) + '</small></span><span class="vp-small">' + esc(lim[2]) + '</span></div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="vp-tear" aria-hidden="true"></div>' +
-      '<div class="vp-stub">' +
-        '<div><span class="vp-lbl">Status</span><b class="vp-st">' + statusLabel + '</b></div>' +
-        '<div><span class="vp-lbl">Next due</span><b>' + esc(nextVal) + '</b></div>' +
-        '<div><span class="vp-lbl">Survey by</span><b>' + esc(fmtShort(st.survey)) + '</b></div>' +
-        '<div><span class="vp-lbl">Crew</span><b>' + st.crew + '</b></div>' +
+    var verdict = st.status === 'empty' ? 'Not set up yet'
+      : st.status === 'bad' ? 'Not ready · ' + st.overdue + ' overdue'
+      : st.status === 'warn' ? 'Ready · ' + st.soon + ' due soon'
+      : 'Ready for sea';
+    var next = st.next, detail;
+    if (st.status === 'empty') detail = 'Add a certificate to get started';
+    else if (!next) detail = 'Nothing due';
+    else detail = 'Next: ' + next.name + ', ' + (next.d < 0 ? Math.abs(next.d) + ' day' + (next.d === -1 ? '' : 's') + ' late' : next.d === 0 ? 'due today' : 'in ' + next.d + ' day' + (next.d === 1 ? '' : 's'));
+    return '<article class="vp vc vp-' + st.status + '" role="button" tabindex="0" aria-label="' + esc(v.name) + ': ' + esc(verdict) + '" data-vessel="' + esc(v.id) + '">' +
+      '<div class="vc-top"><div class="vc-id"><div class="vp-name">' + esc(v.name) + '</div>' +
+        '<div class="vp-sub">' + esc([v.type, v.ssr ? 'SSR ' + v.ssr : ''].filter(Boolean).join(' · ') || 'Coded vessel') + '</div></div>' +
+        ring(st.score, st.status) + '</div>' +
+      '<div class="vc-status"><span class="vc-dot" aria-hidden="true"></span><div class="vc-st-tx"><b>' + esc(verdict) + '</b><small>' + esc(detail) + '</small></div></div>' +
+      '<div class="vc-facts">' +
+        '<div><span>Code</span><b>' + (wb ? 'Workboat' : 'SPV') + ' · Area ' + cat.slice(3) + '</b></div>' +
+        '<div><span>Survey by</span><b>' + esc(fmtShort(st.survey)) + '</b></div>' +
+        '<div><span>Crew</span><b>' + st.crew + '</b></div>' +
       '</div>' +
     '</article>';
   }
