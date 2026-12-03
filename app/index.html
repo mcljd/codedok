@@ -67,7 +67,7 @@
     "price": "0",
     "priceCurrency": "GBP",
     "availability": "https://schema.org/InStock",
-    "category": "Free trial"
+    "category": "Free"
   },
   "featureList": [
     "AI certificate OCR (snap-and-extract expiry, issuer, serial)",
@@ -168,47 +168,13 @@
   "brand": { "@type": "Brand", "name": "CodedOK" },
   "image": "https://codedok.com/icons/icon-512.png",
   "url": "https://codedok.com",
-  "offers": [
-    {
-      "@type": "Offer",
-      "name": "Solo",
-      "price": "0",
-      "priceCurrency": "GBP",
-      "availability": "https://schema.org/InStock",
-      "description": "Free forever for single-vessel skippers. Unlimited certificates, AI scanning, reminders.",
-      "url": "https://codedok.com/#pricing"
-    },
-    {
-      "@type": "Offer",
-      "name": "Pro",
-      "price": "19",
-      "priceCurrency": "GBP",
-      "availability": "https://schema.org/InStock",
-      "description": "Multi-vessel charter operations. Unlimited vessels, survey importer, surveyor cross-org invite, custom inspection-pack branding. 14-day free trial.",
-      "url": "https://codedok.com/#pricing",
-      "priceSpecification": {
-        "@type": "UnitPriceSpecification",
-        "price": "19",
-        "priceCurrency": "GBP",
-        "unitText": "MONTH"
-      }
-    },
-    {
-      "@type": "Offer",
-      "name": "Team",
-      "price": "49",
-      "priceCurrency": "GBP",
-      "availability": "https://schema.org/InStock",
-      "description": "Charter fleets with multiple skippers. Everything in Pro plus unlimited team members, per-member permissions, audit log. 14-day free trial.",
-      "url": "https://codedok.com/#pricing",
-      "priceSpecification": {
-        "@type": "UnitPriceSpecification",
-        "price": "49",
-        "priceCurrency": "GBP",
-        "unitText": "MONTH"
-      }
-    }
-  ]
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "GBP",
+    "availability": "https://schema.org/InStock",
+    "description": "Free. Every feature is included."
+  }
 }
 </script>
 
@@ -553,7 +519,7 @@
     <!-- ANNOUNCEMENT — App Store pre-launch founding list -->
     <a href="/founding?utm_source=site&amp;utm_medium=banner" class="ios-announce">
       <span class="ios-announce-tag">SOON</span>
-      <span class="ios-announce-msg">CodedOK is coming to iPhone — join the founding list for 3 months Pro free</span>
+      <span class="ios-announce-msg">CodedOK is coming to iPhone — join the founding list for early access</span>
       <span class="ios-announce-arrow">→</span>
     </a>
 
@@ -567,7 +533,6 @@
           <a href="#features" class="ios-nav-link">Features</a>
           <a href="#code" class="ios-nav-link">The 2025 Code</a>
           <a href="/which-uk-code-applies" class="ios-nav-link">Which Code?</a>
-          <a href="#pricing" class="ios-nav-link">Pricing</a>
           <a href="/blog/" class="ios-nav-link">Blog</a>
         </div>
         <div class="ios-bar-actions">
@@ -942,56 +907,6 @@
       </div>
     </section>
 
-    <!-- PRICING — minimal cards -->
-    <section class="ios-section ios-section-gray" id="pricing">
-      <div class="ios-section-inner">
-        <div class="ios-pill ios-pill-dark"><span class="ios-pill-dot"></span> Pricing</div>
-        <h2 class="ios-h2">Free for solo skippers.<br><span class="ios-italic">Honest pricing for fleets.</span></h2>
-        <p class="ios-section-lead">Solo is free forever. Pro and Team start with a 14-day trial — no card required to start either.</p>
-
-        <div class="ios-plans">
-          <div class="ios-plan">
-            <div class="ios-plan-name">Solo</div>
-            <div class="ios-plan-price">£0<small>/month</small></div>
-            <div class="ios-plan-blurb">One operator, up to two vessels.</div>
-            <ul class="ios-plan-list">
-              <li>Certificates &amp; equipment tracking</li>
-              <li>Renewal reminders</li>
-              <li>Inspection pack PDF</li>
-              <li>Offline-first PWA</li>
-            </ul>
-            <button onclick="goAppStore()" class="ios-plan-btn ghost">Get the app</button>
-          </div>
-          <div class="ios-plan ios-plan-featured">
-            <div class="ios-plan-badge">Most popular</div>
-            <div class="ios-plan-name">Pro</div>
-            <div class="ios-plan-price">£19<small>/month</small></div>
-            <div class="ios-plan-blurb">Unlimited vessels, surveyor access, AI cert OCR.</div>
-            <ul class="ios-plan-list">
-              <li>Everything in Solo</li>
-              <li>Unlimited vessels</li>
-              <li>AI cert OCR + survey importer</li>
-              <li>Surveyor cross-org invite</li>
-              <li>Custom inspection-pack branding</li>
-            </ul>
-            <button onclick="goAppStore()" class="ios-plan-btn primary">Get the app</button>
-          </div>
-          <div class="ios-plan">
-            <div class="ios-plan-name">Team</div>
-            <div class="ios-plan-price">£49<small>/month</small></div>
-            <div class="ios-plan-blurb">Charter fleets with multiple skippers.</div>
-            <ul class="ios-plan-list">
-              <li>Everything in Pro</li>
-              <li>Unlimited team members</li>
-              <li>Per-member permissions</li>
-              <li>Audit log &amp; action history</li>
-            </ul>
-            <button onclick="goAppStore()" class="ios-plan-btn ghost">Get the app</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- FAQ — compact list -->
     <section class="ios-section">
       <div class="ios-section-inner ios-section-narrow">
@@ -1023,8 +938,8 @@
             <p>Evidence is stored in Supabase EU (Frankfurt), GDPR-aligned. Cached on your device for offline use. Export as PDF archive any time. Full erasure within 30 days on request.</p>
           </details>
           <details class="ios-faq-q">
-            <summary>Can I cancel any time?</summary>
-            <p>Yes. No contract, no minimum term. Cancel from inside the app. Solo is free forever; Pro and Team have a 14-day trial.</p>
+            <summary>What does it cost?</summary>
+            <p>Nothing. CodedOK is free, with every feature included. There is nothing to buy and no card to enter.</p>
           </details>
         </div>
       </div>
@@ -2383,8 +2298,8 @@
     <p style="margin:0 0 14px">CodedOK is a compliance-tracking tool for UK and Irish coded vessel operators. You're responsible for the accuracy of the data you enter, and ultimately for your vessel's compliance with the MCA Sport or Pleasure Vessel Code 2025 and Workboat Code Edition 3. CodedOK is a recordkeeping aid — it does not certify or replace inspections by a recognised surveyor.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Your account</h2>
     <p style="margin:0 0 14px">You agree to keep your sign-in credentials confidential and to notify us if you suspect unauthorised access. We may suspend accounts that violate these terms or that we reasonably believe pose a risk to other users.</p>
-    <h2 class="plan-only" style="font-size:18px;margin:14px 0 8px">Payment and trial</h2>
-    <p class="plan-only" style="margin:0 0 14px">Solo is free forever for single-vessel skippers. Pro and Team plans start with a 14-day free trial — no card required to start. You can cancel any time from the Account screen, and your data is removed within 30 days of account deletion.</p>
+    <h2 class="plan-only" style="font-size:18px;margin:14px 0 8px">Cost</h2>
+    <p class="plan-only" style="margin:0 0 14px">CodedOK is free to use. You can delete your account any time from the Account screen, and your data is removed within 30 days of account deletion.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Liability</h2>
     <p style="margin:0 0 14px">CodedOK is provided on an "as is" basis. We do our best to keep it running and accurate, but we don't guarantee uptime, freedom from bugs, or that the app catches every compliance issue. To the extent permitted by law, our liability is limited to the fees you've paid us in the preceding 12 months.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Changes</h2>
@@ -2417,7 +2332,7 @@
     <h2 style="font-size:18px;margin:14px 0 8px">AI features</h2>
     <p style="margin:0 0 14px">CodedOK can use AI to read a certificate you photograph or upload, and to draft a Safety Management System from your answers. <strong>Only when you choose to use these features, and only after you give permission in the app</strong>, we send the photo or file (or your answers) to <strong>Anthropic</strong>, which runs the Claude AI model. A certificate can contain personal details such as names. The data is sent only to produce the result you asked for. Under Anthropic's business terms it is not used to train its models. You can decline, or switch this off at any time in Account → Privacy &amp; data, and enter details by hand instead.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Who hosts your data</h2>
-    <p style="margin:0 0 14px">Application database and authentication: Supabase (data hosted in the EU region). Static app delivery: Cloudflare. Email delivery: Resend. AI features (with your permission): Anthropic. Subscriptions: Apple handles payment, and RevenueCat processes your subscription status. Error monitoring: Sentry (if enabled). All process data as our data processor under appropriate Data Processing Agreements.</p>
+    <p style="margin:0 0 14px">Application database and authentication: Supabase (data hosted in the EU region). Static app delivery: Cloudflare. Email delivery: Resend. AI features (with your permission): Anthropic. Error monitoring: Sentry (if enabled). All process data as our data processor under appropriate Data Processing Agreements.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Your rights (UK GDPR / DPA 2018)</h2>
     <p style="margin:0 0 14px">You can request access, correction, portability, or deletion of your personal data at any time. To delete your account, open Account → Delete account, or email <a href="mailto:privacy@codedok.com">privacy@codedok.com</a>. We'll respond within 30 days.</p>
     <h2 style="font-size:18px;margin:14px 0 8px">Cookies and analytics</h2>

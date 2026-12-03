@@ -774,7 +774,7 @@
     // website pricing and "Get the app" buttons): signed out means sign in.
     if (id === 's-land' && isNativeApp()) id = 's-login';
     // iPhone app with nothing for sale: there is no plans screen to show.
-    if (id === 's-plans' && isNativeApp() && !(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) id = 's-account';
+    if (id === 's-plans' && !(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) id = 's-account';
     // Navigation history for goBack() / swipe-back. Tab roots start a fresh stack.
     const prev = document.querySelector('.shell.on');
     if (TAB_ROOTS.has(id)) navStack.length = 0;
@@ -9211,7 +9211,7 @@ ${sectionsHtml}
     if (!body) return;
     // iPhone app without Apple subscriptions: nothing is for sale, so show
     // no prices and no pointer to buying elsewhere (App Store 3.1.1).
-    if (isNativeApp() && !(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) {
+    if (!(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) {
       body.innerHTML = `
         <div class="card" style="margin:16px;padding:24px 20px;text-align:center">
           <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px">Everything is included</div>
@@ -9672,7 +9672,7 @@ ${sectionsHtml}
 
     // iPhone app with no Apple subscriptions switched on: nothing is for
     // sale, so say nothing about trials or plans (App Store 3.1.1).
-    if (isNativeApp() && !(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) return;
+    if (!(window.CodedokNative && CodedokNative.iap && CodedokNative.iap.available())) return;
 
     if (!window.Supa || !window.Supa.ready) return;
     try {
