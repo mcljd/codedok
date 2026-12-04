@@ -3793,9 +3793,12 @@
 
   // ---------- Surveyor workspace (tabs: vessels / inbox / jobs / earnings) ----------
 
-  let surveyorTab = 'inbox';  // default landing tab for surveyors
+  // Quotes, jobs and earnings are switched off until paid services exist:
+  // a surveyor sees their boats and their own details.
+  const SURVEYOR_TABS = ['vessels', 'account'];
+  let surveyorTab = 'vessels';
   function setSurveyorTab(tab) {
-    surveyorTab = tab;
+    surveyorTab = SURVEYOR_TABS.includes(tab) ? tab : 'vessels';
     // If we're not on the surveyor home, navigate there.
     if (!document.getElementById('s-surveyor-home').classList.contains('on')) {
       go('s-surveyor-home');
@@ -3855,12 +3858,7 @@
         </div>
         <div style="position:relative;z-index:1;margin-bottom:14px">
           <div style="font-size:11px;color:rgba(255,255,255,.5);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px">Surveyor workspace · ${me.surveyor && me.surveyor.regions ? escapeHtml(me.surveyor.regions[0]) : ''}</div>
-          <div class="h-display" style="font-size:24px">${escapeHtml(me.name.split(' ')[0])}'s ${escapeHtml(surveyorTab === 'earnings' ? 'earnings' : surveyorTab)}</div>
-        </div>
-        <div style="display:flex;gap:8px;position:relative;z-index:1">
-          <div class="tile"><div class="tile-num">${inbox.length}</div><div class="tile-lbl">In inbox</div></div>
-          <div class="tile"><div class="tile-num">£${(earnings.pending || 0).toLocaleString()}</div><div class="tile-lbl">Awaiting pay</div></div>
-          <div class="tile"><div class="tile-num ok">£${(earnings.grossLifetime || 0).toLocaleString()}</div><div class="tile-lbl">Lifetime</div></div>
+          <div class="h-display" style="font-size:24px">${surveyorTab === 'account' ? 'Your details' : 'My boats'}</div>
         </div>`;
     }
 
@@ -3868,11 +3866,11 @@
     // a laptop can jump to the full workspace at /web/.
     const desktopBanner = window.innerWidth >= 1024 ? `
       <div style="padding:14px 16px 0">
-        <div class="card desktop-link" onclick="window.open('web/index.html', '_blank')" style="padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;border-left:4px solid var(--sea)">
+        <div class="card desktop-link" onclick="window.open('surveyor/', '_blank')" style="padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;border-left:4px solid var(--sea)">
           <div style="font-size:22px">🖥️</div>
           <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:700;color:var(--text)">Open the desktop workspace</div>
-            <div style="font-size:11px;color:var(--lt);margin-top:1px">Full portfolio view, bigger cards, side-by-side filters.</div>
+            <div style="font-size:13px;font-weight:700;color:var(--text)">Open the surveyor pages</div>
+            <div style="font-size:11px;color:var(--lt);margin-top:1px">Records, inspection and sign-off on a full screen.</div>
           </div>
           <span class="chev">›</span>
         </div>
@@ -3936,7 +3934,7 @@
     else if (surveyorTab === 'jobs')    tabHtml = renderSurveyorJobsTab(me);
     else if (surveyorTab === 'earnings') tabHtml = renderSurveyorEarningsTab(me);
     else if (surveyorTab === 'account')  tabHtml = renderSurveyorAccountTab(me);
-    wrap.innerHTML = todayCard + desktopBanner + tabHtml;
+    wrap.innerHTML = desktopBanner + tabHtml;
   }
 
   function renderSurveyorVesselsTab(me) {
@@ -4290,7 +4288,7 @@
       <div class="slbl">Desktop workspace</div>
       <div style="padding:0 16px">
         <div class="card">
-          <div class="row desktop-link" onclick="window.open('web/index.html', '_blank')">
+          <div class="row desktop-link" onclick="window.open('surveyor/', '_blank')">
             <div class="row-ic bl">🖥️</div>
             <div class="row-body">
               <div class="row-name">Open desktop workspace</div>
@@ -8315,8 +8313,10 @@
       const ins = await client.from('invitations').insert(row).select('token').single();
       if (ins.error) throw new Error(ins.error.message);
 
-      const base = window.location.origin + window.location.pathname;
-      const url  = base + '#invite=' + ins.data.token;
+      // Surveyors work in the web portal. Always the public address: inside
+      // the iPhone app window.location is a private app scheme nobody else
+      // can open.
+      const url  = 'https://codedok.com/surveyor/#invite=' + ins.data.token;
       closeInviteSurveyorModal();
       showInvitationShare(email, url);
     } catch (err) {
@@ -8335,7 +8335,7 @@
     modal.innerHTML = `
       <div class="card" style="max-width:420px;width:100%;padding:20px;border-radius:16px;background:var(--card,#fff)">
         <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:6px;letter-spacing:-.2px">Invite ready</div>
-        <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:14px">Send this link to <strong>${escapeHtml(email)}</strong>. They'll sign in with that email, accept, and gain surveyor access. The link expires in 14 days.</div>
+        <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:14px">Send this link to <strong>${escapeHtml(email)}</strong>. It opens the surveyor pages on codedok.com, where they sign in or create a free account with that email. The link expires in 14 days.</div>
         <div style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;font-family:monospace;font-size:11px;color:var(--text);word-break:break-all;margin-bottom:14px" id="invite-url-text">${escapeHtml(url)}</div>
         <div style="display:flex;gap:8px">
           <button class="btn btn-sea" style="flex:1font-weight:700" onclick="copyInviteUrl()">Copy link</button>
@@ -10328,6 +10328,9 @@ ${sectionsHtml}
         applyDesktopAdmin();
         go('s-support');
       } else if (row.kind === 'surveyor') {
+        // On the web, surveyors work in the portal (codedok.com/surveyor).
+        // The iPhone app keeps a simple boats view.
+        if (!isNativeApp()) { window.location.replace('surveyor/'); return; }
         Store.setMode('surveyor');
         go('s-surveyor-home');
       } else if (row.kind === 'builder') {
