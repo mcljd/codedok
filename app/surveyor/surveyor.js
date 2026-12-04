@@ -63,6 +63,37 @@
     return fallback || 'Something went wrong. Please try again.';
   }
 
+  // ── Branding ──────────────────────────────────────────────────────────
+  // One portal for every surveyor. Each chooses a logo, a colour and a link
+  // name; the portal and the reports they sign take on that look.
+  var SLUG = (/[?&]s=([a-z0-9-]{3,40})\b/i.exec(location.search) || [])[1] || null;
+  function brandOf(me) {
+    var sv = (me && me.surveyor) || {}, b = sv.brand || {};
+    return { company: sv.company || '', color: b.color || '', logo: b.logo_url || '', tagline: b.tagline || '', slug: sv.slug || '' };
+  }
+  function rgb(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function lum(c) { var a = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+  function hex(c) { return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
+  // White text sits on the brand colour, so darken a pale choice until it reads.
+  function readable(color) {
+    var c = rgb(color); if (!c) return null;
+    for (var i = 0; i < 40 && 1.05 / (lum(c) + 0.05) < 4.5; i++) c = c.map(function (v) { return v * 0.94; });
+    return c;
+  }
+  function applyBrand(b) {
+    var st = document.documentElement.style, c = b && readable(b.color);
+    if (!c) { st.removeProperty('--sea'); st.removeProperty('--sea-d'); st.removeProperty('--ink'); st.removeProperty('--ink2'); return; }
+    st.setProperty('--sea', hex(c)); st.setProperty('--sea-d', hex(c.map(function (v) { return v * 0.85; })));
+    st.setProperty('--ink', hex(c.map(function (v) { return v * 0.42; }))); st.setProperty('--ink2', hex(c.map(function (v) { return v * 0.6; })));
+  }
+  function brandMark(b, lg) {
+    if (b && b.logo) return '<img class="brand-logo' + (lg ? ' lg' : '') + '" src="' + esc(b.logo) + '" alt="">' + (b.company ? '<span>' + esc(b.company) + '</span>' : '');
+    if (b && b.company && b.color) return '<span>' + esc(b.company) + '</span>';
+    return '<span class="brand-mark" aria-hidden="true">✓</span><span>CodedOK</span><em>for surveyors</em>';
+  }
+  function branded(b) { return !!(b && (b.logo || (b.company && b.color))); }
+  function publicLink(slug) { return 'https://codedok.com/surveyor/?s=' + slug; }
+
   // ── What is loaded ────────────────────────────────────────────────────
   var S = { me: null, boats: [], certs: [], equipment: [], crew: [], crewCerts: [], defs: [], inspections: [], sms: [], orgs: [], owners: [], missing: [] };
 
@@ -250,10 +281,27 @@
 
     saveProfile: async function (p) {
       var c = await Live.client();
-      var sv = Object.assign({}, S.me.surveyor || {}, { company: p.company, authority: p.authority });
+      var old = S.me.surveyor || {};
+      var sv = Object.assign({}, old, { company: p.company, authority: p.authority, slug: p.slug || null,
+        brand: Object.assign({}, old.brand || {}, { color: p.color || null, tagline: p.tagline || null }, p.logo_url !== undefined ? { logo_url: p.logo_url } : {}) });
       var r = await c.from('users').update({ name: p.name, phone: p.phone || null, surveyor: sv }).eq('id', S.me.id).select().single();
       if (r.error) throw r.error;
       S.me = r.data;
+    },
+    // Logos live in the public surveyor-logos bucket, in a folder only this
+    // surveyor can write to.
+    uploadLogo: async function (file) {
+      var c = await Live.client();
+      var ext = (file.name.split('.').pop() || 'png').replace(/[^a-z0-9]/gi, '').slice(0, 4).toLowerCase() || 'png';
+      var path = S.me.id + '/logo-' + Date.now() + '.' + ext;
+      var up = await c.storage.from('surveyor-logos').upload(path, file, { contentType: file.type || 'image/png', upsert: true });
+      if (up.error) throw up.error;
+      return c.storage.from('surveyor-logos').getPublicUrl(path).data.publicUrl;
+    },
+    publicBrand: async function (slug) {
+      var c = await Live.client();
+      var r = await c.rpc('surveyor_brand', { p_slug: slug });
+      return r.error ? null : r.data;
     }
   };
 
@@ -265,7 +313,7 @@
     signUp: async function () { sessionStorage.setItem('sv-demo', '1'); return { session: {} }; },
     signOut: async function () { sessionStorage.removeItem('sv-demo'); },
     resetStart: async function () {}, resetFinish: async function () {},
-    profile: async function () { return { id: 'u_sv', kind: 'surveyor', name: 'Sam Carter', email: 'surveyor@example.com', surveyor: { company: 'Carter Marine Surveys', authority: 'YDSA' } }; },
+    profile: async function () { return S.me || { id: 'u_sv', kind: 'surveyor', name: 'Sam Carter', email: 'surveyor@example.com', surveyor: { company: 'Carter Marine Surveys', authority: 'YDSA', slug: 'carter-marine', brand: { color: '#0F766E', tagline: 'Coding surveys across the north coast' } } }; },
     acceptInvite: async function () { return { kind: 'surveyor' }; },
     load: async function () {
       if (S.boats.length) return;
@@ -328,23 +376,30 @@
     addCert: async function (input, file) { var c = Object.assign({ id: rid('c'), issued_by_user_id: S.me.id, file_url: file ? URL.createObjectURL(file) : null }, input); S.certs.push(c); return c; },
     fileUrl: async function (p) { return p; },
     reviewSms: async function (id, review) { S.sms.forEach(function (d) { if (d.id === id) { d.surveyor_review = review; d.last_reviewed_at = isoDate(new Date()); } }); },
-    saveProfile: async function (p) { S.me = Object.assign({}, S.me, { name: p.name, phone: p.phone, surveyor: Object.assign({}, S.me.surveyor, { company: p.company, authority: p.authority }) }); }
+    saveProfile: async function (p) {
+      var old = S.me.surveyor || {};
+      S.me = Object.assign({}, S.me, { name: p.name, phone: p.phone, surveyor: Object.assign({}, old, { company: p.company, authority: p.authority, slug: p.slug || null,
+        brand: Object.assign({}, old.brand || {}, { color: p.color || null, tagline: p.tagline || null }, p.logo_url !== undefined ? { logo_url: p.logo_url } : {}) }) });
+    },
+    uploadLogo: async function (file) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.readAsDataURL(file); }); },
+    publicBrand: async function (slug) { return slug === 'carter-marine' ? { name: 'Sam Carter', email: 'surveyor@example.com', company: 'Carter Marine Surveys', authority: 'YDSA', color: '#0F766E', tagline: 'Coding surveys across the north coast' } : null; }
   };
   var DB = DEMO ? Demo : Live;
 
   // ── Shell ─────────────────────────────────────────────────────────────
   function frame(inner, crumbs) {
     var company = (S.me && S.me.surveyor && S.me.surveyor.company) || '';
+    var br = brandOf(S.me);
     return '<header class="top"><div class="top-in">' +
-        '<a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">✓</span><span>CodedOK</span><em>for surveyors</em></a>' +
+        '<a class="brand" href="#/">' + brandMark(br) + '</a>' +
         '<nav class="top-nav">' +
           '<a href="#/" class="' + (route().name === 'boats' ? 'on' : '') + '">My boats</a>' +
-          '<a href="#/account" class="' + (route().name === 'account' ? 'on' : '') + '">' + esc(company || (S.me && S.me.name) || 'Account') + '</a>' +
+          '<a href="#/account" class="' + (route().name === 'account' ? 'on' : '') + '">' + (branded(br) ? 'Your details' : esc(company || (S.me && S.me.name) || 'Account')) + '</a>' +
           '<button type="button" class="link" data-act="signout">Sign out</button>' +
         '</nav></div></header>' +
       (DEMO ? '<div class="demo-bar">Sample boats. Nothing you do here is saved. <a href="./">Sign in to the real thing</a></div>' : '') +
       '<main class="wrap">' + (crumbs || '') + inner + '</main>' +
-      '<footer class="foot">CodedOK is a record-keeping aid. It does not replace your own examination of the vessel. <a href="../privacy">Privacy</a> · <a href="mailto:hello@codedok.com">hello@codedok.com</a></footer>';
+      '<footer class="foot">' + (branded(br) ? 'Powered by CodedOK. ' : '') + 'CodedOK is a record-keeping aid. It does not replace your own examination of the vessel. <a href="../privacy">Privacy</a> · <a href="mailto:hello@codedok.com">hello@codedok.com</a></footer>';
   }
   function route() {
     var h = (location.hash || '#/').replace(/^#\/?/, '').split('/');
@@ -445,14 +500,38 @@
     catch (err) { toast(friendly(err, 'Could not accept that invitation.'), true); }
   }
 
+  // ── A surveyor's own link, as a boat owner sees it ────────────────────
+  function renderWelcome(pb) {
+    var b = { company: pb.company || pb.name || '', color: pb.color || '', logo: pb.logo_url || '', tagline: pb.tagline || '' };
+    applyBrand(b);
+    APP.innerHTML = '<div class="welcome"><header class="welcome-top">' + (b.logo ? '<img class="welcome-logo" src="' + esc(b.logo) + '" alt="">' : '') +
+        '<h1>' + esc(b.company) + '</h1>' + (b.tagline ? '<p>' + esc(b.tagline) + '</p>' : '') + '</header>' +
+      '<main class="welcome-main"><h2>Share your boat\'s records with ' + esc(pb.name || b.company) + '</h2>' +
+        '<p class="lead">' + esc(b.company) + ' uses CodedOK to see a boat\'s certificates, equipment and crew tickets before a survey, and to send you the result afterwards. It is free for you.</p>' +
+        '<ol class="steps"><li><b>Get CodedOK on your iPhone.</b> Add your boat and scan its certificates.<br><a class="btn primary" href="../">Get the app</a></li>' +
+          '<li><b>Invite your surveyor.</b> In the app open <b>Account</b>, tap <b>Invite your surveyor</b>, and enter:<br><span class="copy-row"><code>' + esc(pb.email || '') + '</code>' +
+            '<button class="link" data-act="copy" data-text="' + esc(pb.email || '') + '">Copy</button></span></li>' +
+          '<li><b>That is it.</b> ' + esc(pb.name || 'Your surveyor') + ' sees your records, and you see every inspection result and anything that needs fixing.</li></ol>' +
+        '<p class="alt">Are you the surveyor? <button class="link" data-act="skip-welcome">Sign in</button></p></main>' +
+      '<footer class="foot">Powered by CodedOK. <a href="../privacy">Privacy</a></footer></div>';
+  }
+
   // ── Boot ──────────────────────────────────────────────────────────────
   async function boot() {
     APP.innerHTML = '<div class="loading">Loading…</div>';
     var user;
     try { user = await DB.session(); } catch (_) { user = null; }
-    if (!user) { S.me = null; return renderAuth(); }
+    if (!user) {
+      S.me = null;
+      if (SLUG && !pendingInvite() && !sessionStorage.getItem('sv-skip-welcome')) {
+        var pb = null; try { pb = await DB.publicBrand(SLUG); } catch (_) {}
+        if (pb) return renderWelcome(pb);
+      }
+      return renderAuth();
+    }
     try {
       S.me = await DB.profile(user);
+      applyBrand(brandOf(S.me));
       if (S.me.kind !== 'surveyor' && S.me.kind !== 'admin') return renderWrongKind();
       await claimInvite();
       await DB.load();
@@ -763,7 +842,7 @@
     var rows = items.filter(function (x) { return res[x.key]; });
     var fails = rows.filter(function (x) { return res[x.key].v === 'fail'; });
     return crumb(b, 'Inspection report') +
-      '<article class="report"><header><div><h1>Inspection report</h1><p class="sub">' + esc(b.name) + ' · ' + esc(codeLabel(b)) + '</p></div>' + outcomePill(i.outcome) + '</header>' +
+      '<article class="report">' + reportBrand(i) + '<header><div><h1>Inspection report</h1><p class="sub">' + esc(b.name) + ' · ' + esc(codeLabel(b)) + '</p></div>' + outcomePill(i.outcome) + '</header>' +
       '<dl class="facts"><div><dt>Date</dt><dd>' + fmt(i.completed_at) + '</dd></div><div><dt>Owner</dt><dd>' + esc(ownerName(b) || '—') + '</dd></div>' +
         '<div><dt>Signed by</dt><dd>' + esc(i.signed_by_name || '—') + (i.signed_by_role ? ', ' + esc(i.signed_by_role) : '') + '</dd></div>' +
         (has ? '<div><dt>Checked</dt><dd>' + rows.length + ' of ' + items.length + (fails.length ? ', ' + fails.length + ' failed' : '') + '</dd></div>' : '') + '</dl>' +
@@ -774,6 +853,16 @@
       (i.signature_data_url ? '<h2>Signature</h2><img class="sig-img" alt="Signature" src="' + esc(i.signature_data_url) + '">' : '') +
       (i.document_hash ? '<p class="hash">Record fingerprint (SHA-256): ' + esc(i.document_hash) + '</p>' : '') +
       '</article><div class="actions no-print"><button class="btn primary" data-act="print">Print or save as PDF</button><a class="btn" href="#/boat/' + esc(b.id) + '">Back to ' + esc(b.name) + '</a></div>';
+  }
+
+  // The practice that signed the report heads it. Only your own branding is
+  // known here, so another surveyor's report stays plain.
+  function reportBrand(i) {
+    var br = brandOf(S.me);
+    if (i.surveyor_user_id !== S.me.id || !(br.logo || br.company)) return '';
+    var sv = S.me.surveyor || {};
+    return '<div class="report-brand">' + (br.logo ? '<img src="' + esc(br.logo) + '" alt="">' : '') + '<div><b>' + esc(br.company) + '</b>' +
+      '<small>' + esc([sv.authority ? sv.authority + ' surveyor' : '', S.me.email, S.me.phone].filter(Boolean).join(' · ')) + '</small></div></div>';
   }
 
   // ── Safety Management System review ───────────────────────────────────
@@ -815,7 +904,7 @@
 
   // ── Account ───────────────────────────────────────────────────────────
   function viewAccount() {
-    var sv = S.me.surveyor || {};
+    var sv = S.me.surveyor || {}, br = brandOf(S.me);
     return '<div class="page-head"><div><h1>Your details</h1><p class="sub">Shown to owners and on the reports you sign.</p></div></div>' +
       '<form class="card form" id="acct"><div class="two">' +
         '<label class="fld"><span>Your name</span><input name="name" value="' + esc(S.me.name || '') + '"></label>' +
@@ -823,6 +912,19 @@
         '<label class="fld"><span>Certifying authority</span><input name="authority" placeholder="For example YDSA, MECAL, IIMS" value="' + esc(sv.authority || '') + '"></label>' +
         '<label class="fld"><span>Phone</span><input name="phone" type="tel" value="' + esc(S.me.phone || '') + '"></label></div>' +
         '<p class="muted">Signed in as ' + esc(S.me.email) + '</p>' +
+
+        '<h2 class="form-h">Your branding</h2><p class="sub form-sub">Put your own logo and colour on these pages and on the reports you sign.</p>' +
+        '<div class="brand-row"><div class="logo-box">' + (br.logo ? '<img src="' + esc(br.logo) + '" alt="Your logo">' : '<span>No logo</span>') + '</div>' +
+          '<div><label class="btn" for="logo-file">' + (br.logo ? 'Change logo' : 'Upload logo') + '</label><input id="logo-file" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-act="logo" hidden>' +
+          (br.logo ? ' <button type="button" class="link danger" data-act="logo-remove">Remove</button>' : '') + '<small>PNG, JPG or SVG, up to 2 MB. A wide logo on a clear background works best.</small></div></div>' +
+        '<div class="two"><label class="fld"><span>Brand colour</span><span class="color-row"><input name="color" type="color" value="' + esc(br.color || '#1E6FB8') + '">' +
+            '<label class="tick inline"><input type="checkbox" name="usecolor"' + (br.color ? ' checked' : '') + '><span>Use my colour</span></label></span></label>' +
+          '<label class="fld"><span>One line about your practice (optional)</span><input name="tagline" maxlength="80" value="' + esc(br.tagline) + '"></label></div>' +
+
+        '<h2 class="form-h">Your link for boat owners</h2><p class="sub form-sub">Give this to your clients. It shows your name and logo, and tells them how to share their records with you. ' +
+          'Setting a link name makes your business name, logo and email public on that page.</p>' +
+        '<label class="fld"><span>Link name (letters, numbers and dashes)</span><span class="slug-row"><em>codedok.com/surveyor/?s=</em><input name="slug" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="your-practice" value="' + esc(br.slug) + '"></span></label>' +
+        (br.slug ? '<p class="copy-row"><code>' + esc(publicLink(br.slug)) + '</code><button type="button" class="link" data-act="copy" data-text="' + esc(publicLink(br.slug)) + '">Copy</button> · <a class="link" target="_blank" rel="noopener" href="?s=' + esc(br.slug) + (DEMO ? '&demo' : '') + '">Preview</a></p>' : '') +
         '<button class="btn primary" data-act="acct-save">Save</button></form>';
   }
 
@@ -867,7 +969,7 @@
     try {
       if (act === 'auth') return submitAuth();
       if (act === 'mode') { authMode = t.getAttribute('data-mode'); return renderAuth(); }
-      if (act === 'signout') { await DB.signOut(); S.me = null; S.boats = []; location.hash = '#/'; return renderAuth(); }
+      if (act === 'signout') { await DB.signOut(); S.me = null; S.boats = []; applyBrand(null); location.hash = '#/'; return renderAuth(); }
       if (act === 'retry' || act === 'reload') return boot();
       if (act === 'close') return closeModal();
       if (act === 'print') return window.print();
@@ -923,12 +1025,43 @@
       }
       if (act === 'acct-save') {
         var f = document.getElementById('acct');
-        await DB.saveProfile({ name: f.name.value.trim(), company: f.company.value.trim(), authority: f.authority.value.trim(), phone: f.phone.value.trim() });
-        toast('Saved.'); return render();
+        var slug = f.slug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+        if (slug && slug.length < 3) return toast('Use a link name of at least 3 characters.', true);
+        t.disabled = true;
+        try {
+          await DB.saveProfile({ name: f.name.value.trim(), company: f.company.value.trim(), authority: f.authority.value.trim(), phone: f.phone.value.trim(),
+            color: f.usecolor.checked ? f.color.value : null, tagline: f.tagline.value.trim(), slug: slug });
+        } catch (err) {
+          t.disabled = false;
+          if (/duplicate key|23505|users_surveyor_slug/i.test(err.message || '')) return toast('That link name is taken. Try another.', true);
+          throw err;
+        }
+        applyBrand(brandOf(S.me)); toast('Saved.'); return render();
       }
+      if (act === 'logo-remove') { await DB.saveProfile(profileNow({ logo_url: null })); toast('Logo removed.'); return render(); }
+      if (act === 'copy') {
+        try { await navigator.clipboard.writeText(t.getAttribute('data-text')); toast('Copied.'); } catch (_) { toast('Select the text and copy it.', true); }
+        return;
+      }
+      if (act === 'skip-welcome') { sessionStorage.setItem('sv-skip-welcome', '1'); applyBrand(null); return renderAuth(); }
     } catch (err) {
       console.error(err); t.disabled = false; toast(friendly(err), true);
     }
+  });
+  // The saved profile with one thing changed, so a logo change does not also
+  // save half-typed fields.
+  function profileNow(extra) {
+    var sv = S.me.surveyor || {}, br = brandOf(S.me);
+    return Object.assign({ name: S.me.name, company: sv.company || '', authority: sv.authority || '', phone: S.me.phone || '', color: br.color || null, tagline: br.tagline, slug: br.slug }, extra);
+  }
+  document.addEventListener('change', async function (e) {
+    var t = e.target;
+    if (!t.getAttribute || t.getAttribute('data-act') !== 'logo' || !t.files[0]) return;
+    var file = t.files[0];
+    if (file.size > 2 * 1024 * 1024) return toast('That logo is over 2 MB. Choose a smaller one.', true);
+    if (!/^image\/(png|jpeg|svg\+xml|webp)$/.test(file.type)) return toast('Use a PNG, JPG, SVG or WebP image.', true);
+    try { toast('Uploading…'); var url = await DB.uploadLogo(file); await DB.saveProfile(profileNow({ logo_url: url })); toast('Logo saved.'); render(); }
+    catch (err) { console.error(err); toast(friendly(err, 'Could not upload that logo.'), true); }
   });
   // Keep the list where it is while marking items: repaint one row, and the
   // counters, instead of the whole page.

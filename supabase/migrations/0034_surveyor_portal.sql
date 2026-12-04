@@ -199,3 +199,39 @@ comment on column public.sms_documents.surveyor_review is
   'Latest surveyor review: { outcome: accepted|changes, comments, by, name, at }';
 comment on column public.inspections.results is
   'Checklist results keyed by item: { "cert:coding": { v: pass|fail|na, note } }';
+
+-- ─── 6. Surveyor branding and a public link for owners ───────────────────────
+-- A surveyor may choose a short link name (users.surveyor->>'slug'). One name,
+-- one surveyor.
+create unique index if not exists users_surveyor_slug_uidx
+  on public.users ((lower(surveyor ->> 'slug')))
+  where coalesce(surveyor ->> 'slug', '') <> '';
+
+-- What an owner sees when they open a surveyor's link, before anyone signs in.
+-- Only what the surveyor chose to publish by setting a link name: business
+-- name, logo, colour, and the email owners should invite.
+create or replace function public.surveyor_brand(p_slug text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'name',      u.name,
+    'email',     u.email,
+    'company',   u.surveyor ->> 'company',
+    'authority', u.surveyor ->> 'authority',
+    'color',     u.surveyor -> 'brand' ->> 'color',
+    'logo_url',  u.surveyor -> 'brand' ->> 'logo_url',
+    'tagline',   u.surveyor -> 'brand' ->> 'tagline'
+  )
+  from public.users u
+  where u.kind = 'surveyor'
+    and u.deleted_at is null
+    and length(coalesce(p_slug, '')) between 3 and 40
+    and lower(u.surveyor ->> 'slug') = lower(p_slug)
+  limit 1;
+$$;
+revoke all on function public.surveyor_brand(text) from public;
+grant execute on function public.surveyor_brand(text) to anon, authenticated;
