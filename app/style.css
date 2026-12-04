@@ -6448,3 +6448,17 @@ html.is-native .qr-ok { color: var(--green); }
    guideline 3.1.1). */
 html:not(.iap-live) .plan-only,
 html:not(.iap-live) .paid-only { display: none !important; }
+
+/* Record rows: the icon tile carries the same status colour as the pill, so a
+   list can be read at a glance. Colour means status only, never which boat. */
+.shell:not(#s-land) .ticket.t-rd .ticket-ic { background: var(--redp); color: var(--red); }
+.shell:not(#s-land) .ticket.t-am .ticket-ic { background: var(--ampp); color: #9A6A12; }
+.shell:not(#s-land) .ticket.t-ok .ticket-ic { background: var(--grnp); color: #1C7130; }
+.shell:not(#s-land) .cb.am { color: #8A5C0C; }
+@media (prefers-color-scheme: dark) {
+  html.is-native .shell:not(#s-land) .ticket.t-rd .ticket-ic { background: rgba(255,105,97,.16); color: #FF6961; }
+  html.is-native .shell:not(#s-land) .ticket.t-am .ticket-ic { background: rgba(255,179,64,.16); color: #FFB340; }
+  html.is-native .shell:not(#s-land) .ticket.t-ok .ticket-ic { background: rgba(95,209,122,.14); color: #5FD17A; }
+  html.is-native .shell:not(#s-land) .cb.am { background: rgba(255,179,64,.16); color: #FFB340; }
+}
+.shell:not(#s-land) .ticket-vessel.solo::after { content: ''; }

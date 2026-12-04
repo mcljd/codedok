@@ -2288,7 +2288,10 @@
       ? '<span class="cb ok"><span class="cb-num">∞</span><span class="cb-lbl">No exp</span></span>'
       : days < 0
         ? `<span class="cb rd"><span class="cb-num">${Math.abs(days)}</span><span class="cb-lbl">days late</span></span>`
-        : `<span class="cb ${days <= 30 ? 'rd' : days <= 60 ? 'am' : 'ok'}"><span class="cb-num">${days}</span><span class="cb-lbl">days left</span></span>`;
+        : `<span class="cb ${days <= 60 ? 'am' : 'ok'}"><span class="cb-num">${days}</span><span class="cb-lbl">days left</span></span>`;
+    // Red means overdue, amber means coming up, green means in date — the
+    // same three colours on the pill and on the icon tile.
+    const tone = cc.expires_at == null || days === Infinity ? 'ok' : days < 0 ? 'rd' : days <= 60 ? 'am' : 'ok';
     // Vessel chip — crew may be assigned to multiple vessels; show the
     // first one as context. Only when the fleet has >1 vessel.
     const fleetSize = (Store.snapshot().vessels || []).length;
@@ -2298,11 +2301,12 @@
       ? `<span class="ticket-vessel">${escapeHtml(vessel.name)}${(person && person.vessel_ids && person.vessel_ids.length > 1) ? ' +' + (person.vessel_ids.length - 1) : ''}</span>`
       : '';
     const subParts = [];
-    if (person) subParts.push(escapeHtml(person.role) + ' · ' + escapeHtml(person.name));
-    if (cc.issuer) subParts.push(escapeHtml(cc.issuer));
-    if (cc.expires_at) subParts.push('Expires ' + fmtDate(cc.expires_at));
+    // One short line, like every other row: who, and the date. The issuer
+    // lives on the crew screen.
+    if (person) subParts.push(escapeHtml(person.name));
+    if (cc.expires_at) subParts.push(fmtDate(cc.expires_at));
     return `
-      <div class="ticket" onclick="go('s-crew')">
+      <div class="ticket t-${tone}" onclick="go('s-crew')">
         <div class="ticket-stripe ${stripe}"></div>
         <div class="ticket-body">
           <div class="ticket-ic">🎓</div>
@@ -2645,17 +2649,17 @@
       : days < 0
         ? `<span class="cb rd"><span class="cb-num">${Math.abs(days)}</span><span class="cb-lbl">days late</span></span>`
         : days <= 60
-          ? `<span class="cb ${days <= 30 ? 'rd' : 'am'}"><span class="cb-num">${days}</span><span class="cb-lbl">days left</span></span>`
+          ? `<span class="cb am"><span class="cb-num">${days}</span><span class="cb-lbl">days left</span></span>`
           : `<span class="cb ok"><span class="cb-num">✓</span><span class="cb-lbl">Valid</span></span>`;
+    // Red means overdue, amber means coming up, green means in date.
+    const tone = expIso == null || days === Infinity ? 'ok' : days < 0 ? 'rd' : days <= 60 ? 'am' : 'ok';
 
     // Vessel context — Records aggregates across the whole fleet,
     // so every row needs to say which boat it belongs to. Only show
     // when the org has more than one vessel (otherwise it's noise).
     const fleetSize = (Store.snapshot().vessels || []).length;
     const vessel = item.vessel_id ? Store.getVessel(item.vessel_id) : null;
-    const vesselChip = (fleetSize > 1 && vessel)
-      ? `<span class="ticket-vessel">${escapeHtml(vessel.name)}</span>`
-      : '';
+    const vesselName = (fleetSize > 1 && vessel) ? escapeHtml(vessel.name) : '';
 
     const subParts = [];
     // List rows answer one question — "what is it, and is it OK?".
@@ -2667,6 +2671,8 @@
       if (item.qty > 1) subParts.push('×' + item.qty);
       if (expIso) subParts.push(fmtDate(expIso));
     }
+    // No date to follow the boat's name: drop the separator dot after it.
+    const vesselChip = vesselName ? `<span class="ticket-vessel${subParts.length ? '' : ' solo'}">${vesselName}</span>` : '';
     const hasFile = !!(item.file && item.file.data_url);
     const clip = hasFile ? '<span title="File attached" style="font-size:11px;color:var(--sea);margin-left:4px">📎</span>' : '';
     const issuedBy = (kind === 'cert' && item.issued_by_user_id) ? (() => {
@@ -2678,7 +2684,7 @@
       ? `onclick="setActiveEquipment('${item.id}'); go('s-equipment-detail')"`
       : `onclick="openCertSheet('${item.id}')"`;
     return `
-      <div class="ticket" ${clickAttr}>
+      <div class="ticket t-${tone}" ${clickAttr}>
         <div class="ticket-stripe ${stripe}"></div>
         <div class="ticket-body">
           <div class="ticket-ic">${escapeHtml(item.icon || (kind === 'cert' ? '📋' : '🔧'))}</div>
