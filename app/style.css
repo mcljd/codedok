@@ -6462,3 +6462,6 @@ html:not(.iap-live) .paid-only { display: none !important; }
   html.is-native .shell:not(#s-land) .cb.am { background: rgba(255,179,64,.16); color: #FFB340; }
 }
 .shell:not(#s-land) .ticket-vessel.solo::after { content: ''; }
+
+/* Surveyor view in the app: quotes, jobs and earnings are switched off. */
+#sv-nav-inbox, #sv-nav-jobs, #sv-nav-earn { display: none !important; }

@@ -84,9 +84,8 @@
           enterApp();
           return;
         }
-        Store.setMode('surveyor');
-        state.view = 'portfolio';
-        enterApp();
+        // Surveyors have their own pages now, with a real sign-in.
+        window.location.href = '../surveyor/';
       });
     });
   }

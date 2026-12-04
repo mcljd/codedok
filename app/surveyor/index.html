@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CodedOK for surveyors</title>
+<meta name="description" content="The surveyor's view of CodedOK. See the boats that invited you, check their records, inspect and sign off.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#03203D">
+<link rel="icon" href="../icons/codedok-mark.svg">
+<link rel="stylesheet" href="surveyor.css">
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Same project the app uses. The anon key is safe in the page: row-level
+     security decides what each signed-in surveyor can see. -->
+<script>
+  window.CodedOkConfig = {
+    supabaseUrl: 'https://zftoqqrqsxctehltebad.supabase.co',
+    supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmdG9xcXJxc3hjdGVobHRlYmFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1NzcxODIsImV4cCI6MjA5NDE1MzE4Mn0.T-gUL06oNQ7dfMJEA2zOVShcM9cwqsV6oH9CbQgi6j8'
+  };
+</script>
+<script src="../codes.js"></script>
+<script src="../supabase-client.js"></script>
+<script src="surveyor.js"></script>
+</body>
+</html>
