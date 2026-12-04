@@ -929,14 +929,21 @@ body.safari-chrome .floating-fab { bottom: calc(96px + env(safe-area-inset-botto
           backdrop-filter: blur(4px);
   animation: tut-fade 240ms ease both;
 }
-#tutorial-scrim.has-spotlight { background: rgba(8,14,28,.68); }
+/* With a spotlight, the spotlight's own outer shadow dims the rest of the
+   screen. The full-screen scrim must step aside, or it darkens and blurs the
+   very thing being pointed at. */
+#tutorial-scrim.has-spotlight {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+}
 
 #tutorial-spotlight {
   position: absolute;
   border-radius: 14px;
   box-shadow:
     0 0 0 4px rgba(99,156,197,.85),
-    0 0 0 9999px rgba(8,14,28,.55),
+    0 0 0 9999px rgba(8,14,28,.72),
     0 0 40px rgba(99,156,197,.55);
   pointer-events: none;
   transition:
@@ -947,13 +954,14 @@ body.safari-chrome .floating-fab { bottom: calc(96px + env(safe-area-inset-botto
   animation: tut-pulse 1800ms ease-in-out infinite;
 }
 @keyframes tut-pulse {
-  0%,100% { box-shadow: 0 0 0 4px rgba(99,156,197,.85), 0 0 0 9999px rgba(8,14,28,.55), 0 0 40px rgba(99,156,197,.55); }
-  50%     { box-shadow: 0 0 0 6px rgba(99,156,197,1),   0 0 0 9999px rgba(8,14,28,.55), 0 0 60px rgba(99,156,197,.75); }
+  0%,100% { box-shadow: 0 0 0 4px rgba(99,156,197,.85), 0 0 0 9999px rgba(8,14,28,.72), 0 0 40px rgba(99,156,197,.55); }
+  50%     { box-shadow: 0 0 0 6px rgba(99,156,197,1),   0 0 0 9999px rgba(8,14,28,.72), 0 0 60px rgba(99,156,197,.75); }
 }
 
 #tutorial-tooltip {
   position: absolute; z-index: 12010;
-  max-width: 380px;
+  /* Never wider than the screen less a 16px gutter each side. */
+  max-width: min(380px, calc(100vw - 32px));
   animation: tut-rise 300ms cubic-bezier(.22,1,.36,1) both;
 }
 .tutorial-tooltip.tutorial-modal-mode {
@@ -6132,7 +6140,7 @@ html.is-native img:not(.fv-img) { -webkit-touch-callout: none; }
     transition: background .22s cubic-bezier(.3,.7,.4,1), color .2s ease;
   }
   .bnav-pill .bni::before { display: none !important; }
-  .bnav-pill .bni .bni-lb { font-size: 11px !important; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .bnav-pill .bni .bni-lb { font-size: 10.5px !important; letter-spacing: -.1px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .bnav-pill .bni .bni-ic { font-size: 20px !important; }
   .bnav-pill .bni .bni-ic svg { width: 22px; height: 22px; }
   .bnav-pill .bni.on { background: #03203D; color: #fff; }
@@ -6440,3 +6448,17 @@ html.is-native .qr-ok { color: var(--green); }
    guideline 3.1.1). */
 html:not(.iap-live) .plan-only,
 html:not(.iap-live) .paid-only { display: none !important; }
+
+/* Record rows: the icon tile carries the same status colour as the pill, so a
+   list can be read at a glance. Colour means status only, never which boat. */
+.shell:not(#s-land) .ticket.t-rd .ticket-ic { background: var(--redp); color: var(--red); }
+.shell:not(#s-land) .ticket.t-am .ticket-ic { background: var(--ampp); color: #9A6A12; }
+.shell:not(#s-land) .ticket.t-ok .ticket-ic { background: var(--grnp); color: #1C7130; }
+.shell:not(#s-land) .cb.am { color: #8A5C0C; }
+@media (prefers-color-scheme: dark) {
+  html.is-native .shell:not(#s-land) .ticket.t-rd .ticket-ic { background: rgba(255,105,97,.16); color: #FF6961; }
+  html.is-native .shell:not(#s-land) .ticket.t-am .ticket-ic { background: rgba(255,179,64,.16); color: #FFB340; }
+  html.is-native .shell:not(#s-land) .ticket.t-ok .ticket-ic { background: rgba(95,209,122,.14); color: #5FD17A; }
+  html.is-native .shell:not(#s-land) .cb.am { background: rgba(255,179,64,.16); color: #FFB340; }
+}
+.shell:not(#s-land) .ticket-vessel.solo::after { content: ''; }
