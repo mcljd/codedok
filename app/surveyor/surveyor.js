@@ -360,6 +360,8 @@
         { id: 'i1', vessel_id: 'v2', surveyor_user_id: 'u_sv', started_at: off(-200), completed_at: off(-200), status: 'signed', outcome: 'pass', summary: 'Annual examination. No deficiencies.', signed_by_name: 'Sam Carter' }
       ];
       S.sms = [
+        { id: 's2', vessel_id: 'v2', org_id: 'o1', title: 'Safety Management System – Lagavulin', status: 'draft', version: 1, updated_at: off(-3),
+          sections: { quick: { answers: { company: 'North Coast Charters', masters: 'Joseph McLaughlin' }, code: 'spv2025', logs: [] } } },
         { id: 's1', vessel_id: 'v1', org_id: 'o1', title: 'Safety Management System — Tsunami IV', status: 'active', version: 2, updated_at: off(-20), last_reviewed_at: null,
           sections: [
             { title: '1. Safety and environmental policy', body: 'The operator is committed to safe operation and to preventing pollution. The master has overriding authority on board.' },
@@ -871,7 +873,14 @@
     if (!d) return crumb(b, 'Safety Management System') + '<p class="none big">That document could not be found.</p>';
     var secs = Array.isArray(d.sections) ? d.sections : (d.sections && typeof d.sections === 'object' ? Object.keys(d.sections).map(function (k) { var s = d.sections[k]; return typeof s === 'string' ? { title: k, body: s } : s; }) : []);
     var rv = d.surveyor_review;
-    var content = secs.length ? secs.map(function (s) {
+    // Most owners write theirs with the quick builder, which stores their
+    // answers and writes the document from them. Write it the same way here.
+    var quick = d.sections && d.sections.quick && window.QuickSms ? (function () {
+      try { return window.QuickSms.generate(d.sections.quick.answers || {}, b, d); } catch (err) { console.error('sms', err); return null; }
+    })() : null;
+    var content = quick ? (quick.todo && quick.todo.length ? '<div class="note bad">The owner still has ' + quick.todo.length + ' thing' + (quick.todo.length === 1 ? '' : 's') + ' to fill in. They are marked "to confirm" below.</div>' : '') +
+        '<div class="sms-html">' + sanitise(quick.html) + '</div>'
+      : secs.length ? secs.map(function (s) {
         var body = s.body || s.content || s.text || s.html || '';
         var isHtml = /<\/?[a-z][\s\S]*>/i.test(body);
         return '<section><h3>' + esc(s.title || s.heading || s.name || '') + '</h3>' + (isHtml ? '<div class="sms-html">' + sanitise(body) + '</div>' : '<p>' + esc(body).replace(/\n/g, '<br>') + '</p>') + '</section>';
@@ -879,9 +888,9 @@
       : d.body ? (/<\/?[a-z][\s\S]*>/i.test(d.body) ? '<div class="sms-html">' + sanitise(d.body) + '</div>' : '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>')
       : '<p class="none">This document has no text stored in CodedOK.' + (d.file_url ? ' <button class="link" data-act="file" data-path="' + esc(d.file_url) + '">Open the attached file</button>' : '') + '</p>';
     return crumb(b, 'Safety Management System') +
-      '<div class="sms-layout"><article class="sms-doc"><h1>' + esc(d.title || 'Safety Management System') + '</h1><p class="sub">Version ' + (d.version || 1) + ' · updated ' + fmt(d.updated_at) + '</p>' + content + '</article>' +
+      '<div class="sms-layout"><article class="sms-doc"><h1>' + esc(d.title || 'Safety Management System') + '</h1><p class="sub">Issue ' + (d.version || 1) + ' · ' + (d.status === 'signed' ? 'approved by the owner ' + fmt(d.signed_at) : 'draft, not yet approved by the owner') + ' · updated ' + fmt(d.updated_at) + '</p>' + content + '</article>' +
       '<aside class="sms-side"><h2>Your review</h2>' +
-        (rv ? '<div class="note ' + (rv.outcome === 'accepted' ? 'ok' : 'bad') + '"><b>' + (rv.outcome === 'accepted' ? 'Reviewed and accepted' : 'Changes requested') + '</b><br>' + esc(rv.name || '') + ' · ' + fmt(rv.at) + (rv.comments ? '<p>' + esc(rv.comments) + '</p>' : '') + '</div>' : '') +
+        (rv ? '<div class="note ' + (rv.outcome === 'accepted' ? 'ok' : 'bad') + '"><b>' + (rv.outcome === 'accepted' ? 'Reviewed and accepted' : 'Changes requested') + '</b><br>' + esc(rv.name || '') + ' · ' + fmt(rv.at) + (rv.version && rv.version !== (d.version || 1) ? ' · issue ' + rv.version + ', since updated' : '') + (rv.comments ? '<p>' + esc(rv.comments) + '</p>' : '') + '</div>' : '') +
         '<label class="fld"><span>Comments for the owner</span><textarea id="sms-comments" rows="6" placeholder="What is missing, what should change, or simply that it is in order."></textarea></label>' +
         '<button class="btn primary full" data-act="sms-review" data-doc="' + esc(d.id) + '" data-outcome="accepted">Mark as reviewed</button>' +
         '<button class="btn full" data-act="sms-review" data-doc="' + esc(d.id) + '" data-outcome="changes">Ask for changes</button>' +
@@ -1020,7 +1029,8 @@
 
       if (act === 'sms-review') {
         t.disabled = true;
-        await DB.reviewSms(t.getAttribute('data-doc'), { outcome: t.getAttribute('data-outcome'), comments: document.getElementById('sms-comments').value.trim(), by: S.me.id, name: S.me.name, at: new Date().toISOString() });
+        await DB.reviewSms(t.getAttribute('data-doc'), { outcome: t.getAttribute('data-outcome'), comments: document.getElementById('sms-comments').value.trim(), by: S.me.id, name: S.me.name, company: (S.me.surveyor && S.me.surveyor.company) || '',
+          version: (S.sms.filter(function (x) { return x.id === t.getAttribute('data-doc'); })[0] || {}).version || 1, at: new Date().toISOString() });
         toast('Review sent to the owner.'); return render();
       }
       if (act === 'acct-save') {

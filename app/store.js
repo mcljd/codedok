@@ -745,6 +745,9 @@
       number: input.number || '',
       file: input.file || null,    // { name, type, size, data_url, added_at }
       issued_at: input.issued_at || null,
+      // A certificate a surveyor adds is marked as theirs; the server only
+      // accepts it from a surveyor when it is.
+      issued_by_user_id: input.issued_by_user_id || ((getCurrentUser() || {}).kind === 'surveyor' ? getCurrentUser().id : null),
       // Audit field — only populated when added via the AI extraction
       // flow. Carries the raw extraction + any human overrides so a
       // surveyor can answer "did the AI hallucinate or did the
@@ -975,11 +978,22 @@
       started_at: isoOffset(0),
       completed_at: null,
       status: 'in_progress',
-      signed_pdf_url: null,
+      // Checklist results, keyed the same way as the surveyor portal:
+      // { 'cert:coding': { v: 'pass' | 'fail' | 'na', note } }
+      results: {},
       summary: ''
     };
     state.inspections.push(i);
     logAction('inspection.started', 'inspection', i.id, { vessel_id: vesselId });
+    save(state);
+    return i;
+  }
+
+  // Save progress on an inspection that is not signed yet.
+  function updateInspection(inspectionId, patch) {
+    const i = state.inspections.find((x) => x.id === inspectionId);
+    if (!i || i.status === 'signed') return null;
+    Object.assign(i, patch || {});
     save(state);
     return i;
   }
@@ -1000,6 +1014,7 @@
     // SHA-256 hash of the canonical document body at sign time, and
     // the user-id of whoever signed. The audit log row stamps the
     // hash for tamper-evidence.
+    if (payload.outcome) i.outcome = payload.outcome;
     if (payload.signature_data_url) i.signature_data_url = payload.signature_data_url;
     if (payload.signed_by_user_id)  i.signed_by_user_id  = payload.signed_by_user_id;
     if (payload.signed_by_name)     i.signed_by_name     = payload.signed_by_name;
@@ -1614,6 +1629,7 @@
     addDeficiency,
     resolveDeficiency,
     startInspection,
+    updateInspection,
     completeInspection,
     inviteSurveyor,
     setSurveyorLogo,

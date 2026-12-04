@@ -187,6 +187,7 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; min-height:
 .sms-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .sms-doc, .sms-side, .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 28px; box-shadow: var(--shadow); }
 .sms-doc section { border-top: 1px solid var(--line); margin-top: 18px; }
+.sms-html h1 { font-size: 22px; margin: 26px 0 8px; } .sms-html h2 { font-size: 18px; margin: 22px 0 6px; } .sms-html ul, .sms-html ol { padding-left: 22px; }
 .sms-html table { border-collapse: collapse; width: 100%; font-size: 14px; } .sms-html td, .sms-html th { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .sms-side { position: sticky; top: 80px; padding: 22px; }
 .form { max-width: 720px; }

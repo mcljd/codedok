@@ -976,6 +976,16 @@
 
   // ───────────────────────── Viewer ─────────────────────────
 
+  // What the surveyor said about this document, from their web pages.
+  function reviewCard(d) {
+    var r = d.surveyor_review; if (!r) return '';
+    var ok = r.outcome === 'accepted', stale = r.version && r.version !== (d.version || 1);
+    return '<div class="qs-card qs-rev ' + (ok ? 'ok' : 'chg') + '"><strong>' + (ok ? 'Reviewed by your surveyor' : 'Your surveyor asked for changes') + '</strong>' +
+      '<p class="qs-card-p">' + esc([r.name, r.company].filter(Boolean).join(', ')) + (r.at ? ' · ' + esc(fmt(r.at)) : '') +
+        (stale ? ' · on issue ' + esc(r.version) + ', before your latest changes' : '') + '</p>' +
+      (r.comments ? '<p class="qs-card-p qs-rev-c">' + esc(r.comments) + '</p>' : '') + '</div>';
+  }
+
   function view(docId) {
     var d = findDoc(docId); if (!d || !isQuick(d)) return;
     var v = Store.getVessel(d.vessel_id) || { name: 'Vessel' };
@@ -993,6 +1003,7 @@
         '<div class="qs-status ' + (signed ? 'ok' : 'draft') + '"><div><strong>' + (signed ? 'Approved' : 'Draft') + ' · Issue ' + (d.version || 1) + '</strong>' +
           '<span>' + (signed ? 'Signed ' + esc(fmt(d.signed_at)) + (d.sections.quick.signed_name ? ' by ' + esc(d.sections.quick.signed_name) : '') + (d.review_due_at ? ' · review by ' + esc(fmt(d.review_due_at)) : '')
             : (g.todo.length ? g.todo.length + ' thing' + (g.todo.length === 1 ? '' : 's') + ' still to fill in' : 'Ready for you to read and approve')) + '</span></div></div>' +
+        reviewCard(d) +
         (due ? '<div class="qs-card qs-review"><strong>Yearly review ' + (days != null && days < 0 ? 'overdue' : 'due') + '</strong><p>Read it through. If nothing has changed, confirm and you are done for another year.</p>' +
           '<div class="qs-row"><button type="button" class="qs-btn" data-qs="review-ok" data-id="' + esc(d.id) + '">Nothing has changed</button><button type="button" class="qs-btn qs-btn-2" data-qs="edit" data-id="' + esc(d.id) + '">Update it</button></div></div>' : '') +
         (g.todo.length ? '<div class="qs-card"><strong>Still to fill in</strong>' + g.todo.map(function (t) {

@@ -6465,3 +6465,8 @@ html:not(.iap-live) .paid-only { display: none !important; }
 
 /* Surveyor view in the app: quotes, jobs and earnings are switched off. */
 #sv-nav-inbox, #sv-nav-jobs, #sv-nav-earn { display: none !important; }
+
+/* The surveyor's review of the Safety Management System, in the owner's app. */
+.qs-rev { border-left: 4px solid var(--green); }
+.qs-rev.chg { border-left-color: var(--amber); }
+.qs-rev-c { color: var(--text); white-space: pre-wrap; }

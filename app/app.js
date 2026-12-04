@@ -6693,7 +6693,7 @@
         ${inspections.length === 0 ? '<div class="empty" style="padding:20px"><div class="empty-h">No inspections yet</div></div>' : `
           <div class="tl" style="padding:14px 16px">
             ${inspections.map((i) => `
-              <div class="tli"><div class="tl-dot ${i.status === 'signed' ? 'ok' : 'am'}">${i.status === 'signed' ? '✓' : ''}</div>
+              <div class="tli"${i.status === 'signed' ? ` onclick="openInspectionReport('${i.id}')" style="cursor:pointer"` : ''}><div class="tl-dot ${i.status === 'signed' ? 'ok' : 'am'}">${i.status === 'signed' ? '✓' : ''}</div>
                 <div>
                   <div class="tl-title">${escapeHtml(i.summary || (i.status === 'signed' ? 'Inspection — signed' : 'Inspection in progress'))}</div>
                   <div class="tl-date">${fmtDate(i.completed_at || i.started_at)}${i.status === 'signed' && me ? ' · ' + escapeHtml(me.surveyor && me.surveyor.company ? me.surveyor.company : me.name) : ''}</div>
@@ -6865,31 +6865,32 @@
     const crew = window.Codes.requiredCrewQuals(v.category, v);
     const totalChecks = certs.length + equipment.length + crew.length;
 
-    if (!window._inspectionState) window._inspectionState = {};
-    if (!window._inspectionState[activeInspectionId]) window._inspectionState[activeInspectionId] = {};
-    const state = window._inspectionState[activeInspectionId];
+    // Results are kept on the inspection record itself (and so reach the
+    // owner and the surveyor's web pages), keyed like the portal's.
+    const inspRow = (Store.snapshot().inspections || []).find((i) => i.id === activeInspectionId) || {};
+    const state = inspRow.results || {};
 
     function progressCount() {
-      return Object.values(state).filter((v) => v).length;
+      return Object.values(state).filter((r) => r && r.v).length;
     }
     const _progEl = document.getElementById('sv-insp-progress');
     if (_progEl) _progEl.textContent = `${progressCount()}/${totalChecks}`;
 
-    function checkRow(prefix, idx, label, sub) {
-      const key = `${prefix}-${idx}`;
-      const value = state[key];
+    function checkRow(key, label, sub) {
+      const value = (state[key] || {}).v;
       const colorClass = value === 'pass' ? 'ok' : value === 'fail' ? 'rd' : value === 'na' ? 'bl' : '';
+      // Name on its own line with the three answers beneath, so a long Code
+      // item is not squeezed into a narrow column on a phone.
+      const pick = (v, label, bg) => `<button class="btn btn-out" style="flex:1;height:44px;min-height:44px;font-size:15px;font-weight:600;${value === v ? `background:${bg};color:white;border-color:${bg}` : ''}" aria-pressed="${value === v}" onclick="setCheck('${key}','${v}')">${label}</button>`;
       return `
-        <div class="row" style="cursor:default">
+        <div class="row" style="cursor:default;flex-wrap:wrap;row-gap:10px">
           <div class="row-ic ${colorClass || ''}" style="${colorClass ? '' : 'background:rgba(0,0,0,.04)'}">${value === 'pass' ? '✓' : value === 'fail' ? '✗' : value === 'na' ? '—' : '○'}</div>
           <div class="row-body">
             <div class="row-name">${escapeHtml(label)}</div>
             <div class="row-sub">${escapeHtml(sub || '')}</div>
           </div>
-          <div style="display:flex;gap:4px">
-            <button class="btn btn-xs btn-out" style="${value==='pass'?'background:var(--green);color:white;border-color:var(--green)':''}" onclick="setCheck('${key}','pass')">Pass</button>
-            <button class="btn btn-xs btn-out" style="${value==='fail'?'background:var(--red);color:white;border-color:var(--red)':''}" onclick="setCheck('${key}','fail')">Fail</button>
-            <button class="btn btn-xs btn-out" style="${value==='na'?'background:var(--sea);color:white;border-color:var(--sea)':''}" onclick="setCheck('${key}','na')">N/A</button>
+          <div style="display:flex;gap:8px;flex:1 1 100%">
+            ${pick('pass', 'Pass', 'var(--green)')}${pick('fail', 'Fail', 'var(--red)')}${pick('na', 'N/A', 'var(--sea)')}
           </div>
         </div>`;
     }
@@ -6902,13 +6903,13 @@
       </div>
 
       <div class="slbl">Vessel certificates (${certs.length})</div>
-      <div class="card mx">${certs.map((c, i) => checkRow('cert', i, c.name, c.required ? 'Required' : 'Recommended')).join('')}</div>
+      <div class="card mx">${certs.map((c, i) => checkRow('cert:' + (c.kind || i), c.name, c.required ? 'Required' : 'Recommended')).join('')}</div>
 
       <div class="slbl">Safety equipment (${equipment.length})</div>
-      <div class="card mx">${equipment.map((e, i) => checkRow('equip', i, e.name, `Min: ${e.qty_resolved || e.qty || 1}${e.note ? ' · ' + e.note : ''}`)).join('')}</div>
+      <div class="card mx">${equipment.map((e, i) => checkRow('equip:' + (e.kind || i), e.name, `Min: ${e.qty_resolved || e.qty || 1}${e.note ? ' · ' + e.note : ''}`)).join('')}</div>
 
       <div class="slbl">Crew qualifications (${crew.length})</div>
-      <div class="card mx">${crew.map((c, i) => checkRow('crew', i, `${c.role}: ${c.cert}`, c.mandatory ? 'Mandatory' : 'Recommended')).join('')}</div>
+      <div class="card mx">${crew.map((c, i) => checkRow('crew:' + i, `${c.role}: ${c.cert}`, c.mandatory ? 'Mandatory' : 'Recommended')).join('')}</div>
 
       <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:10px">
         <button class="btn btn-sea btn-full" onclick="completeInspectionFlow()">✅ Complete &amp; sign inspection</button>
@@ -6918,11 +6919,17 @@
   }
 
   function setCheck(key, value) {
-    if (!window._inspectionState) return;
-    const insp = window._inspectionState[activeInspectionId] || {};
-    insp[key] = value;
-    window._inspectionState[activeInspectionId] = insp;
+    const insp = (Store.snapshot().inspections || []).find((i) => i.id === activeInspectionId);
+    if (!insp || insp.status === 'signed') return;
+    const results = Object.assign({}, insp.results || {});
+    const cur = results[key] || {};
+    // Tapping the chosen answer again clears it.
+    results[key] = Object.assign({}, cur, { v: cur.v === value ? null : value });
+    Store.updateInspection(insp.id, { results });
+    const sc = document.getElementById('sv-insp-scroll');
+    const top = sc ? sc.scrollTop : 0;
     renderSurveyorInspect();
+    if (sc) sc.scrollTop = top;
   }
   window.setCheck = setCheck;
 
@@ -6948,8 +6955,15 @@
         <div style="font-size:19px;font-weight:700;color:var(--text);margin-bottom:4px;font-family:var(--fn-display);letter-spacing:-.3px">Sign &amp; complete inspection</div>
         <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:18px">${v ? escapeHtml(v.name) + ' · ' : ''}This signature is captured into the inspection record alongside a SHA-256 hash of the document body. Both appear in the audit log and on the inspection pack PDF.</div>
 
+        <label style="display:block;font-size:11px;font-weight:700;color:var(--mid);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Result</label>
+        <select class="fi" id="insp-outcome" style="width:100%;padding:0 10px;border:1px solid var(--bdr);border-radius:10px;background:var(--card,#fff);color:var(--text);font-family:var(--fn);font-size:14px;margin-bottom:14px">
+          <option value="pass">Passed</option>
+          <option value="conditions">Passed with conditions</option>
+          <option value="fail">Not passed</option>
+        </select>
+
         <label style="display:block;font-size:11px;font-weight:700;color:var(--mid);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Summary</label>
-        <textarea class="fi" id="insp-summary" rows="2" placeholder="e.g. Annual renewal — passed with one minor observation" style="width:100%;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--card,#fff);color:var(--text);font-family:var(--fn);font-size:14px;line-height:1.5;resize:vertical;margin-bottom:14px">Annual renewal — passed</textarea>
+        <textarea class="fi" id="insp-summary" rows="2" placeholder="For example: Annual examination. One minor observation." style="width:100%;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--card,#fff);color:var(--text);font-family:var(--fn);font-size:14px;line-height:1.5;resize:vertical;margin-bottom:14px"></textarea>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
           <div>
@@ -7104,6 +7118,7 @@
 
     const me = (Store.getCurrentUser && Store.getCurrentUser()) || {};
     Store.completeInspection(activeInspectionId, {
+      outcome: ((document.getElementById('insp-outcome') || {}).value) || 'pass',
       summary,
       signature_data_url: signatureDataUrl,
       signed_by_user_id: me.id || null,
@@ -7117,6 +7132,64 @@
     go('s-surveyor-vessel');
   }
   window.submitInspectionSignature = submitInspectionSignature;
+
+  // ---------- Inspection report (owner and surveyor) ----------
+  // What a surveyor signed: the result, who signed, what failed, and every
+  // item checked. The same record the surveyor's web pages show.
+  function inspectionItems(v) {
+    const C = window.Codes, out = [], seen = {};
+    if (!C || !v) return out;
+    try {
+      C.requiredVesselCerts(v.category, v).forEach((c, i) => out.push({ key: 'cert:' + (c.kind || i), name: c.name, ref: c.ref }));
+      C.requiredEquipment(v.category, v).forEach((e, i) => out.push({ key: 'equip:' + (e.kind || i), name: e.name, ref: e.ref }));
+      C.requiredCrewQuals(v.category, v).forEach((c, i) => out.push({ key: 'crew:' + i, name: c.role + ': ' + c.cert, ref: c.ref }));
+    } catch (_) {}
+    return out.filter((x) => (seen[x.key] ? false : (seen[x.key] = true)));
+  }
+  function inspectionOutcomeLabel(i) {
+    return i.outcome === 'pass' ? 'Passed' : i.outcome === 'conditions' ? 'Passed with conditions' : i.outcome === 'fail' ? 'Not passed' : 'Signed';
+  }
+  function openInspectionReport(inspectionId) {
+    const i = (Store.snapshot().inspections || []).find((x) => x.id === inspectionId);
+    if (!i) return;
+    const v = Store.getVessel(i.vessel_id) || {};
+    const res = i.results || {};
+    const rows = inspectionItems(v).filter((x) => res[x.key] && res[x.key].v);
+    const fails = rows.filter((x) => res[x.key].v === 'fail');
+    const tone = i.outcome === 'fail' ? 'rd' : i.outcome === 'conditions' ? 'am' : 'ok';
+    const line = (x, withResult) => `
+      <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bdr)">
+        <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;color:var(--text);line-height:1.35">${escapeHtml(x.name)}</div>
+          ${res[x.key].note ? `<div style="font-size:13px;color:var(--mid);margin-top:2px">${escapeHtml(res[x.key].note)}</div>` : ''}
+          ${!withResult && x.ref ? `<div style="font-size:12px;color:var(--lt);margin-top:2px">${escapeHtml(x.ref)}</div>` : ''}</div>
+        ${withResult ? `<span class="chip chip-${res[x.key].v === 'pass' ? 'ok' : res[x.key].v === 'fail' ? 'rd' : 'bl'}" style="flex-shrink:0">${res[x.key].v === 'pass' ? 'Pass' : res[x.key].v === 'fail' ? 'Fail' : 'N/A'}</span>` : ''}
+      </div>`;
+    const old = document.getElementById('inspection-report-modal');
+    if (old) old.remove();
+    const modal = document.createElement('div');
+    modal.id = 'inspection-report-modal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(8,16,32,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
+    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `
+      <div class="card" role="dialog" aria-modal="true" aria-label="Inspection report" style="max-width:560px;width:100%;padding:22px;border-radius:18px;background:var(--card,#fff);max-height:92vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:4px">
+          <div style="font-size:19px;font-weight:700;color:var(--text);letter-spacing:-.3px">Inspection report</div>
+          <span class="chip chip-${tone}" style="flex-shrink:0">${inspectionOutcomeLabel(i)}</span>
+        </div>
+        <div style="font-size:14px;color:var(--mid);margin-bottom:14px">${escapeHtml(v.name || '')} · ${fmtDate(i.completed_at || i.started_at)}</div>
+        <div style="font-size:14px;color:var(--text);line-height:1.5;margin-bottom:12px"><strong>Signed by</strong> ${escapeHtml(i.signed_by_name || 'your surveyor')}${i.signed_by_role ? ', ' + escapeHtml(i.signed_by_role) : ''}</div>
+        ${i.summary || i.notes ? `<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:14px">${escapeHtml(i.summary || i.notes)}</div>` : ''}
+        ${fails.length ? `<div style="font-size:13px;font-weight:700;color:var(--red);margin:6px 0 2px">Failed · ${fails.length}</div>${fails.map((x) => line(x, false)).join('')}` : ''}
+        ${rows.length ? `<details style="margin-top:14px"><summary style="font-size:14px;font-weight:600;color:var(--sea);cursor:pointer;min-height:44px;display:flex;align-items:center">Everything checked · ${rows.length}</summary>${rows.map((x) => line(x, true)).join('')}</details>`
+          : '<div style="font-size:13px;color:var(--lt)">No item-by-item results were recorded for this inspection.</div>'}
+        ${i.signature_data_url ? `<div style="margin-top:14px"><div style="font-size:12px;color:var(--lt);margin-bottom:4px">Signature</div><img alt="Signature" src="${escapeHtml(i.signature_data_url)}" style="max-width:240px;width:100%;background:#fff;border:1px solid var(--bdr);border-radius:8px"></div>` : ''}
+        ${i.document_hash ? `<div style="font-size:11px;color:var(--lt);word-break:break-all;margin-top:10px">Record fingerprint: ${escapeHtml(i.document_hash)}</div>` : ''}
+        <button class="btn btn-sea btn-full" style="margin-top:18px" onclick="document.getElementById('inspection-report-modal').remove()">Done</button>
+      </div>`;
+    document.body.appendChild(modal);
+  }
+  window.openInspectionReport = openInspectionReport;
+  window.inspectionOutcomeLabel = inspectionOutcomeLabel;
 
   // ---------- SMS hub & builder (full SMS document) ----------
 
@@ -7239,7 +7312,7 @@
           </div>` : docs.map((d) => `
           <div class="qa-tile" onclick="openSmsDoc('${d.id}')">
             <div class="qa-icon ${d.status === 'signed' ? 'ok' : d.status === 'review' ? 'pu' : 'bl'}">${d.status === 'signed' ? '✓' : d.status === 'review' ? '⏳' : '📝'}</div>
-            <div style="flex:1"><div class="qa-title">${escapeHtml(d.title || 'SMS document')}</div><div class="qa-sub">v${d.version} · ${escapeHtml(d.status)}${d.built_by_codedok ? ' · Reviewed by CodedOK' : ''}</div></div>
+            <div style="flex:1"><div class="qa-title">${escapeHtml(d.title || 'SMS document')}</div><div class="qa-sub">v${d.version} · ${escapeHtml(d.status)}${d.built_by_codedok ? ' · Reviewed by CodedOK' : ''}${d.surveyor_review ? (d.surveyor_review.outcome === 'accepted' ? ' · reviewed by your surveyor' : ' · your surveyor asked for changes') : ''}</div></div>
             <span class="chev">›</span>
           </div>`).join('')}
       </div>
