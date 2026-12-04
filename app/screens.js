@@ -438,9 +438,14 @@
     }
     var hist = insp.length ? '<div class="ios-group">' + insp.map(function (i) {
       var signed = i.status === 'signed';
-      return '<div class="ios-row"><div class="rs-dot ' + (signed ? 'rs-ok' : 'rs-am') + '" aria-hidden="true">' + (signed ? '✓' : '…') + '</div>' +
+      var tone = !signed ? 'rs-am' : i.outcome === 'fail' ? 'rs-rd' : i.outcome === 'conditions' ? 'rs-am' : 'rs-ok';
+      var label = signed && window.inspectionOutcomeLabel ? window.inspectionOutcomeLabel(i) : '';
+      // A signed inspection opens its full report.
+      return '<div class="ios-row"' + (signed && window.openInspectionReport ? ' role="button" tabindex="0" onclick="openInspectionReport(\'' + esc(i.id) + '\')"' : '') + '>' +
+        '<div class="rs-dot ' + tone + '" aria-hidden="true">' + (!signed ? '…' : i.outcome === 'fail' ? '!' : '✓') + '</div>' +
         '<div class="ios-row-tx"><div class="ios-row-tt">' + esc(i.summary || (signed ? 'Inspection signed off' : 'Inspection in progress')) + '</div>' +
-        '<div class="ios-row-ss">' + fmt(i.completed_at || i.started_at) + '</div></div></div>';
+        '<div class="ios-row-ss">' + esc([fmt(i.completed_at || i.started_at), label, i.signed_by_name].filter(Boolean).join(' · ')) + '</div></div>' +
+        (signed ? '<span class="chev" aria-hidden="true">›</span>' : '') + '</div>';
     }).join('') + '</div>'
       : '<div class="rs-empty rs-empty-sm"><div class="rs-empty-h">No surveys recorded yet</div><div class="rs-empty-sub">When your surveyor signs off an inspection in CodedOK it\'s saved here.</div></div>';
     sc.innerHTML = vesselSwitcher('s-surveys') + next +
