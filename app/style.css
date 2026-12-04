@@ -929,14 +929,21 @@ body.safari-chrome .floating-fab { bottom: calc(96px + env(safe-area-inset-botto
           backdrop-filter: blur(4px);
   animation: tut-fade 240ms ease both;
 }
-#tutorial-scrim.has-spotlight { background: rgba(8,14,28,.68); }
+/* With a spotlight, the spotlight's own outer shadow dims the rest of the
+   screen. The full-screen scrim must step aside, or it darkens and blurs the
+   very thing being pointed at. */
+#tutorial-scrim.has-spotlight {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+}
 
 #tutorial-spotlight {
   position: absolute;
   border-radius: 14px;
   box-shadow:
     0 0 0 4px rgba(99,156,197,.85),
-    0 0 0 9999px rgba(8,14,28,.55),
+    0 0 0 9999px rgba(8,14,28,.72),
     0 0 40px rgba(99,156,197,.55);
   pointer-events: none;
   transition:
@@ -947,8 +954,8 @@ body.safari-chrome .floating-fab { bottom: calc(96px + env(safe-area-inset-botto
   animation: tut-pulse 1800ms ease-in-out infinite;
 }
 @keyframes tut-pulse {
-  0%,100% { box-shadow: 0 0 0 4px rgba(99,156,197,.85), 0 0 0 9999px rgba(8,14,28,.55), 0 0 40px rgba(99,156,197,.55); }
-  50%     { box-shadow: 0 0 0 6px rgba(99,156,197,1),   0 0 0 9999px rgba(8,14,28,.55), 0 0 60px rgba(99,156,197,.75); }
+  0%,100% { box-shadow: 0 0 0 4px rgba(99,156,197,.85), 0 0 0 9999px rgba(8,14,28,.72), 0 0 40px rgba(99,156,197,.55); }
+  50%     { box-shadow: 0 0 0 6px rgba(99,156,197,1),   0 0 0 9999px rgba(8,14,28,.72), 0 0 60px rgba(99,156,197,.75); }
 }
 
 #tutorial-tooltip {
