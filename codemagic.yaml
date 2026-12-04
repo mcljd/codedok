@@ -22,21 +22,18 @@ workflows:
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
       node: 20
-      xcode: latest
+      xcode: 26.2
       cocoapods: default
     scripts:
       # Apps built with the iOS 27 SDK (Xcode 27) must use the UIScene life
-      # cycle or they crash on launch. This app does not yet, so build with
-      # the newest Xcode 26 on the machine. Remove once scenes are adopted.
-      - name: Use Xcode 26
+      # cycle or they crash on launch. This app does not yet (Capacitor 6), so
+      # it is built with Xcode 26 (see `xcode:` above). This step stops the
+      # build if a newer Xcode is ever selected by mistake.
+      - name: Check the Xcode version
         script: |
-          ls -d /Applications/Xcode*.app
-          XC=$(ls -d /Applications/Xcode-26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XC" ]; then echo "No Xcode 26 found on this build machine"; exit 1; fi
-          echo "Using $XC"
-          sudo -n xcode-select -s "$XC" || true
-          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> $CM_ENV
-          DEVELOPER_DIR="$XC/Contents/Developer" xcodebuild -version
+          xcodebuild -version
+          MAJOR=$(xcodebuild -version | head -1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          if [ "$MAJOR" -ge 27 ]; then echo "Xcode $MAJOR would produce an app that crashes on launch. Use Xcode 26."; exit 1; fi
       - name: Install dependencies
         script: npm install --no-audit --no-fund
       - name: Bundle Capacitor plugins for the app
