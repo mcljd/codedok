@@ -960,7 +960,8 @@ body.safari-chrome .floating-fab { bottom: calc(96px + env(safe-area-inset-botto
 
 #tutorial-tooltip {
   position: absolute; z-index: 12010;
-  max-width: 380px;
+  /* Never wider than the screen less a 16px gutter each side. */
+  max-width: min(380px, calc(100vw - 32px));
   animation: tut-rise 300ms cubic-bezier(.22,1,.36,1) both;
 }
 .tutorial-tooltip.tutorial-modal-mode {
@@ -6139,7 +6140,7 @@ html.is-native img:not(.fv-img) { -webkit-touch-callout: none; }
     transition: background .22s cubic-bezier(.3,.7,.4,1), color .2s ease;
   }
   .bnav-pill .bni::before { display: none !important; }
-  .bnav-pill .bni .bni-lb { font-size: 11px !important; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .bnav-pill .bni .bni-lb { font-size: 10.5px !important; letter-spacing: -.1px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .bnav-pill .bni .bni-ic { font-size: 20px !important; }
   .bnav-pill .bni .bni-ic svg { width: 22px; height: 22px; }
   .bnav-pill .bni.on { background: #03203D; color: #fff; }
